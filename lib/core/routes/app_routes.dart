@@ -30,6 +30,9 @@ class AppRoutes {
   static const creditDetails = '/credit-details';
   static const billingDetails = '/billing-details';
   static const creditExpenseOverview = '/credit-expense-overview';
+  static const expenseDetail = '/expense-details';
+
+
 
   // Analytics Details
   static const kpi = '/kpi';

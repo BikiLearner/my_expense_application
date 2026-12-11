@@ -155,69 +155,58 @@ class CreditCardScreen extends StatelessWidget {
             border: Border.all(color: AppColor.creditBorder, width: 1),
             boxShadow: [
               BoxShadow(
-                color: AppColor.creditGradientStart.withOpacity(.5),
+                color: AppColor.creditGradientStart.withValues(alpha: .5),
                 blurRadius: 18,
                 offset: const Offset(0, 8),
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_rounded,
-                        size: 14,
-                        color: AppColor.creditAccent.withOpacity(.9),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'TOTAL CREDIT LIMIT',
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(.65),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: .8,
-                        ),
-                      ),
-                    ],
+                  _buildCreditInfo(
+                    icon: Icons.account_balance_wallet_rounded,
+                    label: 'TOTAL CREDIT LIMIT',
+                    amount: totalCreditLimit,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '₹${CompactNumberFormatter.format(totalCreditLimit)}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: .3,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColor.creditAccent.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: AppColor.creditAccent.withValues(alpha: .35),
+                      ),
+                    ),
+                    child: Text(
+                      '${creditCards.length} ${creditCards.length == 1 ? 'Card' : 'Cards'}',
+                      style: const TextStyle(
+                        color: AppColor.creditAccent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColor.creditAccent.withOpacity(.15),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(
-                    color: AppColor.creditAccent.withOpacity(.35),
-                  ),
-                ),
-                child: Text(
-                  '${creditCards.length} ${creditCards.length == 1 ? 'Card' : 'Cards'}',
-                  style: const TextStyle(
-                    color: AppColor.creditAccent,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              const SizedBox(height: 18),
+              Divider(color: Colors.white.withValues(alpha: .15), height: 1),
+              const SizedBox(height: 16),
+              Selector<CreditCardAndBillingProvider, double?>(
+                selector: (_, provider) => provider.totalOutstanding ?? 0.0,
+                builder: (context, currentUsage, child) {
+                  return _buildCreditInfo(
+                    icon: Icons.credit_card_rounded,
+                    label: 'TOTAL CREDIT USED',
+                    amount: currentUsage ?? 0.0,
+                  );
+                },
               ),
             ],
           ),
@@ -252,6 +241,47 @@ class CreditCardScreen extends StatelessWidget {
                 },
               );
             },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCreditInfo({
+    required IconData icon,
+    required String label,
+    required double amount,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: AppColor.creditAccent.withValues(alpha: .9),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .65),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: .8,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '₹${CompactNumberFormatter.format(amount)}',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 26,
+            fontWeight: FontWeight.bold,
+            letterSpacing: .3,
           ),
         ),
       ],

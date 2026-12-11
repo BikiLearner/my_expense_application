@@ -38,6 +38,7 @@ import '../../features/history/presentation/widgets/monthly_expense_page.dart';
 import '../../features/history/presentation/widgets/search_expance_screen.dart';
 import '../../features/setting/screens/setting_page.dart';
 import '../../shared/enums/expense_type.dart';
+import '../../shared/widgets/expense_details_screen.dart';
 import '../services/service_loader_getIt.dart';
 import 'app_routes.dart';
 
@@ -283,6 +284,15 @@ class AppPages {
           child: const HeatmapDetailScreen(),
         ),
       ),
+
+
+      GoRoute(
+        path: AppRoutes.expenseDetail,
+        builder: (context, state) {
+          return state.extra as ExpenseDetailsScreen;
+        },
+      ),
+
     ],
   );
 }
