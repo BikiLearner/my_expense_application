@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:expence_app/core/constants/date_constant.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -51,12 +52,12 @@ class CreditExpensesOverviewPage extends StatelessWidget {
 
               final totals = _calculateTotals(expenses);
 
-              return Selector<CreditExpenseProvider, CreditCardModel?>(
+              return Selector<CreditCardAndBillingProvider, CreditCardModel?>(
                 selector: (_, p) => p.selectedCreditCard,
                 builder: (_, card, __) {
-                  final provider = context.read<CreditExpenseProvider>();
+                  final provider = context.read<CreditCardAndBillingProvider>();
                   final used = card != null
-                      ? provider.usedAmountForCard(card.creditCardId)
+                      ? provider.currentCycleForCard(card.creditCardId)?.totalAmount ?? 0.0
                       : 0.0;
                   final limit = card?.creditLimit ?? 0.0;
                   final left = (limit - used).clamp(0, limit);

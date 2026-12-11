@@ -1,11 +1,11 @@
 import 'package:expence_app/core/theme/app_color.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/utils/indian_number_formatter.dart';
 import '../../data/model/credit_card.dart';
-import '../provider/credit_expense_provider.dart';
 
 class CreditCardFromPage extends StatefulWidget {
   final CreditCardModel? card;
@@ -61,7 +61,7 @@ class _CreditCardFromPageState extends State<CreditCardFromPage> {
 
     setState(() => isSaving = true);
 
-    final provider = context.read<CreditExpenseProvider>();
+    final provider = context.read<CreditCardAndBillingProvider>();
 
     try {
       final cleanLimit = _creditLimitController.text.replaceAll(',', '');
@@ -69,7 +69,6 @@ class _CreditCardFromPageState extends State<CreditCardFromPage> {
       final statementDay = int.parse(_statementDayController.text.trim());
       final dueDay = int.parse(_dueDayController.text.trim());
 
-      // TODO: wire up provider.addCreditCard() once implemented
       if (_isEdit) {
         await provider.editCreditCard(
           oldCard: widget.card!,
@@ -86,15 +85,16 @@ class _CreditCardFromPageState extends State<CreditCardFromPage> {
           creditLimit: limit,
           statementDay: statementDay,
           dueDay: dueDay,
-          context: context,
         );
       }
 
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('✅ Credit card added successfully'),
+          SnackBar(
+            content: Text(_isEdit
+                ? '✅ Credit card updated successfully'
+                : '✅ Credit card added successfully'),
             backgroundColor: AppColor.creditPrimary,
             behavior: SnackBarBehavior.floating,
           ),

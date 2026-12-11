@@ -2,9 +2,11 @@ import 'package:expence_app/core/constants/date_constant.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card_expense_item_model.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/widgets/credit_expense_item_tile.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../shared/providers/home_navigation_provider.dart';
 import '../../../history/presentation/screens/history_screen.dart';
@@ -34,7 +36,7 @@ class CreditExpenseScreen extends StatelessWidget {
           children: [
             InkWell(
               onTap: () {
-                context.read<HomeNavigationProvider>().switchToScreen(0);
+                context.read<HomeNavigationProvider>().switchToScreen(0,animate: true);
               },
               child: Icon(Icons.payment_rounded, color: AppColor.creditAccent),
             ),
@@ -58,10 +60,7 @@ class CreditExpenseScreen extends StatelessWidget {
             tooltip: 'Credit History',
             onPressed: () async {
               if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HistoryScreen()),
-                );
+                context.push(AppRoutes.history);
               }
             },
           ),

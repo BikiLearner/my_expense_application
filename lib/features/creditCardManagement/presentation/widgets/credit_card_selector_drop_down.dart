@@ -1,9 +1,19 @@
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
-import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_expense_provider.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/theme/app_color.dart';
+
+/// A card plus the amount used in its live current cycle
+typedef _CardOption = ({CreditCardModel card, double used});
+
+typedef _DropdownState = ({
+bool loading,
+String? selectedId,
+List<_CardOption> options,
+});
 
 class CreditCardSelectorDropDown extends StatelessWidget {
   const CreditCardSelectorDropDown({super.key});
@@ -18,22 +28,49 @@ class CreditCardSelectorDropDown extends StatelessWidget {
     return AppColor.creditPaid; // green
   }
 
+  double _leftFor(_CardOption o) =>
+      (o.card.creditLimit - o.used).clamp(0.0, o.card.creditLimit).toDouble();
+
   @override
   Widget build(BuildContext context) {
-    return Consumer<CreditExpenseProvider>(
-      builder: (context, provider, child) {
-        return DropdownButtonFormField<CreditCardModel>(
-          value: provider.selectedCreditCard,
+    return Selector<CreditCardAndBillingProvider, _DropdownState>(
+      selector: (_, p) => (
+      loading: p.isLoading,
+      selectedId: p.selectedCreditCard?.creditCardId,
+      options: [
+        for (final card in p.creditCards)
+          (
+          card: card,
+          used: p.currentCycleForCard(card.creditCardId)?.totalAmount ?? 0.0,
+          ),
+      ],
+      ),
+      // The list is rebuilt on every call, so compare its contents
+      shouldRebuild: (prev, next) =>
+      prev.loading != next.loading ||
+          prev.selectedId != next.selectedId ||
+          !listEquals(prev.options, next.options),
+      builder: (context, state, _) {
+        final options = state.options;
+
+        // Only pass a value that exists in the list
+        final value = options.any((o) => o.card.creditCardId == state.selectedId)
+            ? state.selectedId
+            : null;
+
+        return DropdownButtonFormField<String>(
+          value: value,
           isExpanded: true,
-
-          // Increased to fit the two-line item layout without overflow.
           itemHeight: 78,
-
           dropdownColor: AppColor.creditSurface,
           decoration: InputDecoration(
             labelText: 'Credit Card',
             labelStyle: TextStyle(color: AppColor.grey500),
-            hintText: 'Select credit card',
+            hintText: state.loading
+                ? 'Loading cards...'
+                : options.isEmpty
+                ? 'No credit cards added'
+                : 'Select credit card',
             hintStyle: TextStyle(color: AppColor.grey700),
             prefixIcon: const Icon(
               Icons.credit_card_outlined,
@@ -69,20 +106,14 @@ class CreditCardSelectorDropDown extends StatelessWidget {
             color: AppColor.white,
           ),
 
-          // Compact view for the selected item (collapsed field).
-          selectedItemBuilder: (BuildContext context) {
-            return provider.creditCards.map<Widget>((CreditCardModel card) {
-              final used = provider.usedAmountForCard(card.creditCardId);
-              final left = (card.creditLimit - used).clamp(
-                0,
-                card.creditLimit,
-              );
-
+          // Compact view for the selected item (collapsed field)
+          selectedItemBuilder: (context) {
+            return options.map<Widget>((o) {
               return Row(
                 children: [
                   Expanded(
                     child: Text(
-                      '${card.cardName} • ${card.bankName}',
+                      '${o.card.cardName} • ${o.card.bankName}',
                       style: const TextStyle(
                         color: AppColor.textPrimary,
                         fontSize: 15,
@@ -92,10 +123,11 @@ class CreditCardSelectorDropDown extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
-                    '₹${left.toStringAsFixed(0)}',
+                    '₹${_leftFor(o).toStringAsFixed(0)}',
                     style: TextStyle(
-                      color: _remainingColor(used, card.creditLimit),
+                      color: _remainingColor(o.used, o.card.creditLimit),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -105,24 +137,16 @@ class CreditCardSelectorDropDown extends StatelessWidget {
             }).toList();
           },
 
-          // Dropdown menu items — each card visually distinct via its
-          // deterministic palette (accent bar + tinted icon chip).
-          items: provider.creditCards.map((card) {
+          // Menu items, each card distinct through its palette
+          items: options.map((o) {
+            final card = o.card;
             final palette = AppColor.paletteFor(card.creditCardId);
-            final used = provider.usedAmountForCard(card.creditCardId);
-            final left = (card.creditLimit - used).clamp(
-              0,
-              card.creditLimit,
-            );
-            final remainingColor = _remainingColor(used, card.creditLimit);
+            final remainingColor = _remainingColor(o.used, card.creditLimit);
 
-            return DropdownMenuItem<CreditCardModel>(
-              value: card,
+            return DropdownMenuItem<String>(
+              value: card.creditCardId,
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 4,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 decoration: BoxDecoration(
                   border: Border(
                     left: BorderSide(color: palette.accent, width: 3),
@@ -132,7 +156,6 @@ class CreditCardSelectorDropDown extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 10),
                   child: Row(
                     children: [
-                      // Tinted icon chip — distinguishes this card at a glance.
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -149,8 +172,6 @@ class CreditCardSelectorDropDown extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-
-                      // Name + total left on one row, limit/bank below.
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +193,7 @@ class CreditCardSelectorDropDown extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  '₹${left.toStringAsFixed(0)}',
+                                  '₹${_leftFor(o).toStringAsFixed(0)}',
                                   style: TextStyle(
                                     color: remainingColor,
                                     fontSize: 13,
@@ -202,10 +223,14 @@ class CreditCardSelectorDropDown extends StatelessWidget {
             );
           }).toList(),
 
-          onChanged: (card) {
-            if (card != null) {
-              provider.setSelectedCreditCard(card);
-            }
+          onChanged: options.isEmpty
+              ? null
+              : (id) {
+            if (id == null) return;
+            final card =
+                options.firstWhere((o) => o.card.creditCardId == id).card;
+            // read, not watch: this is an event handler
+            context.read<CreditCardAndBillingProvider>().selectCard(card);
           },
         );
       },

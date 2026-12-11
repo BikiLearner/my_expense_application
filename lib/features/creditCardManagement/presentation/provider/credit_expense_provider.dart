@@ -10,23 +10,30 @@ import '../../../../shared/dialogs/app_loader_dialog.dart';
 import '../../../../shared/enums/expense_type.dart';
 import '../../data/model/credit_card.dart';
 import '../../domain/repository/credit_repo.dart';
+import 'credit_card_and_billing_provider.dart';
 
 class CreditExpenseProvider extends ChangeNotifier {
-  List<CreditCardModel> _creditCards = [];
 
-  List<CreditCardModel> get creditCards => _creditCards;
+  CreditExpenseProvider({required CreditRepository repository})
+      : _repository = repository;
 
-  CreditCardModel? _selectedCreditCard;
+  int _expenseListenRequestId = 0;
+  final Map<String, List<CreditExpenseItem>> _expensesByBillingCycle = {};
 
-  CreditCardModel? get selectedCreditCard => _selectedCreditCard;
+
+
+
   BillingCycleModel? _selectedBillingCycleModel;
 
   BillingCycleModel? get selectedBillingCycleModel =>
       _selectedBillingCycleModel;
 
-  final Map<String, BillingCycleModel> _currentBillingCyclePerCreditCard = {};
-  final Map<String, StreamSubscription<BillingCycleModel?>>
-  _billingCycleSubscriptions = {};
+
+  CreditCardAndBillingProvider? _billingProvider;
+
+  CreditCardModel? get selectedCreditCard =>
+      _billingProvider?.selectedCreditCard;
+
 
   DateTime get minimumSelectableDate =>
       _selectedBillingCycleModel?.startDate ?? DateTime.now();
@@ -95,59 +102,12 @@ class CreditExpenseProvider extends ChangeNotifier {
     return _cachedExpenses.fold(0.0, (sum, expense) => sum + expense.amount);
   }
 
-  int get cardsUsedCount {
-    return _currentBillingCyclePerCreditCard.values
-        .where((cycle) => cycle.totalAmount > 0)
-        .length;
-  }
 
-  double get totalCreditLimit {
-    return creditCards.fold(0.0, (sum, card) => sum + card.creditLimit);
-  }
-
-  double get totalOutstanding {
-    return _currentBillingCyclePerCreditCard.values.fold(
-      0.0,
-      (sum, cycle) => sum + cycle.totalAmount,
-    );
-  }
-
-  double get totalAvailableCredit {
-    return totalCreditLimit - totalOutstanding;
-  }
-
-
-  BillingCycleModel? getCycleById(String billingCycleId) {
-    return _currentBillingCyclePerCreditCard[billingCycleId];
-  }
-
-  double? getCycleAmountById(String billingCycleId) {
-    return _currentBillingCyclePerCreditCard[billingCycleId]?.totalAmount;
-  }
-
-  CreditExpenseProvider({required CreditRepository repository})
-    : _repository = repository {
-    _init();
-  }
 
   void setLoading(bool value) {
     if (_isLoading == value) return;
     _isLoading = value;
     notifyListeners();
-  }
-
-  void setSelectedCreditCard(CreditCardModel creditCard) {
-    _selectedCreditCard = creditCard;
-    _selectedBillingCycleModel =
-        _currentBillingCyclePerCreditCard[creditCard.creditCardId];
-    _listenToExpenses();
-
-    notifyListeners();
-  }
-
-  /// Amount already used on this card in its current billing cycle.
-  double usedAmountForCard(String creditCardId) {
-    return _currentBillingCyclePerCreditCard[creditCardId]?.totalAmount ?? 0;
   }
 
   void setSelectedDate(DateTime date) {
@@ -161,6 +121,66 @@ class CreditExpenseProvider extends ChangeNotifier {
 
   void setTitle(String value) {
     _title = value;
+    notifyListeners();
+  }
+
+  void setSelectedBillingCycle(BillingCycleModel cycle) {
+    if (_selectedBillingCycleModel?.billingCycleId ==
+        cycle.billingCycleId) {
+      return;
+    }
+
+    _selectedBillingCycleModel = cycle;
+    _cachedExpenses = [];
+
+    _listenToExpenses();
+    notifyListeners();
+  }
+
+
+  List<CreditExpenseItem> getBillingCycleItemsById(String creditCardId, String billingCycleId) {
+    final key = '${creditCardId}_$billingCycleId';
+    return _expensesByBillingCycle[key] ?? [];
+  }
+
+  void updateBillingProvider(
+      CreditCardAndBillingProvider billingProvider,
+      ) {
+    final previousCardId = _billingProvider?.selectedCreditCard?.creditCardId;
+    final previousCycleId = _selectedBillingCycleModel?.billingCycleId;
+
+    _billingProvider = billingProvider;
+
+    final card = billingProvider.selectedCreditCard;
+
+    final cycles = card == null
+        ? <BillingCycleModel>[]
+        : billingProvider.cyclesFor(card.creditCardId);
+
+    final latestCycle = card == null
+        ? null
+        : billingProvider.currentCycleForCard(card.creditCardId);
+
+    final selectedCycle = cycles.where(
+          (cycle) => cycle.billingCycleId == previousCycleId,
+    );
+
+    if (previousCardId == card?.creditCardId &&
+        selectedCycle.isNotEmpty) {
+      _selectedBillingCycleModel = selectedCycle.first;
+    } else {
+      _selectedBillingCycleModel = latestCycle;
+    }
+
+    final newCardId = card?.creditCardId;
+    final newCycleId = _selectedBillingCycleModel?.billingCycleId;
+
+    if (previousCardId != newCardId ||
+        previousCycleId != newCycleId) {
+      _cachedExpenses = [];
+      _listenToExpenses();
+    }
+
     notifyListeners();
   }
 
@@ -187,15 +207,16 @@ class CreditExpenseProvider extends ChangeNotifier {
       return;
     }
     debugPrint("Started expense process 4");
+    final card = selectedCreditCard;
 
-    if (_selectedCreditCard == null) {
+    if (card == null) {
       throw Exception('Please select a credit card.');
     }
     debugPrint("Started expense process 5");
 
     try {
       await _repository.addCreditExpense(
-        card: _selectedCreditCard!,
+        card: card,
         title: title,
         amount: amount,
         description: desc,
@@ -223,6 +244,30 @@ class CreditExpenseProvider extends ChangeNotifier {
     }
   }
 
+  Future<List<CreditExpenseItem>> fetchCreditExpenseByBillingId(
+      String billingCycleId,
+      String creditCardId,
+      ) async {
+    final key = '${creditCardId}_$billingCycleId';
+
+    // Return cached expenses if available.
+    if (_expensesByBillingCycle.containsKey(key)) {
+      return _expensesByBillingCycle[key]!;
+    }
+
+    // Fetch from repository.
+    final expenses = await _repository.fetchCreditExpensesByBillingCycleId(
+      creditCardId: creditCardId,
+      billingCycleId: billingCycleId,
+    );
+
+    // Save in cache.
+    _expensesByBillingCycle[key] = expenses;
+
+    notifyListeners();
+    return expenses;
+  }
+
   void resetTitleField() {
     _title = '';
     _titleResetId++;
@@ -239,110 +284,25 @@ class CreditExpenseProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addCreditCard({
-    required String cardName,
-    required String bankName,
-    required double creditLimit,
-    required int statementDay,
-    required int dueDay,
-    required BuildContext context,
-  }) async {
-    setLoading(true);
-    try {
-      await _repository.createCreditCard(
-        cardName: cardName,
-        bankName: bankName,
-        creditLimit: creditLimit,
-        statementDay: statementDay,
-        dueDay: dueDay,
-      );
-      await _refreshCardsAndCycles();
-    } finally {
-      setLoading(false);
-    }
-  }
 
-  Future<void> editCreditCard({
-    required CreditCardModel oldCard,
-    required String cardName,
-    required String bankName,
-    required double creditLimit,
-    required int statementDay,
-    required int dueDay,
-  }) async {
-    setLoading(true);
-    try {
-      await _repository.updateCreditCard(
-        creditCardId: oldCard.creditCardId,
-        cardName: cardName,
-        bankName: bankName,
-        creditLimit: creditLimit,
-        statementDay: statementDay,
-        dueDay: dueDay,
-      );
-      await _refreshCardsAndCycles();
-    } finally {
-      setLoading(false);
-    }
-  }
+
 
   /// Fetch cards, give any card without a current cycle one, then fetch again.
-  Future<void> _refreshCardsAndCycles() async {
-    final cards = await _repository.fetchCreditCards();
-    final now = DateTime.now();
 
-    for (final card in cards) {
-      final needsCycle = card.currentBillingCycleId == null ||
-          card.currentBillingCycleId!.isEmpty;
-      final statementDayChanged = _creditCards.any(
-            (old) =>
-        old.creditCardId == card.creditCardId &&
-            old.statementDay != card.statementDay,
-      );
-      if (needsCycle || statementDayChanged) {
-        await _repository.reconcileBillingCycles(card, now);
-      }
-    }
 
-    await fetchCreditCards();
-  }
 
-  Future<void> fetchCreditCards() async {
-    _isLoading = true;
-    notifyListeners();
-
-    try {
-      _creditCards = await _repository.fetchCreditCards();
-
-      if (_creditCards.isNotEmpty) {
-        _selectedCreditCard = _creditCards.first;
-      }
-
-      await _listenToBillingCycles();
-
-      if (_selectedCreditCard != null) {
-        _selectedBillingCycleModel =
-            _currentBillingCyclePerCreditCard[_selectedCreditCard!
-                .creditCardId];
-      }
-    } catch (e, stackTrace) {
-      debugPrint('❌ Failed to fetch credit cards: $e');
-      debugPrintStack(stackTrace: stackTrace);
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
 
   Future<void> _listenToExpenses() async {
+    final requestId = ++_expenseListenRequestId;
     await _expenseSubscription?.cancel();
 
     debugPrint("Called listen to expense");
 
-    final card = _selectedCreditCard;
+    final card = selectedCreditCard;
     final billingCycle = _selectedBillingCycleModel;
 
     if (card == null || billingCycle == null) {
+      if (requestId != _expenseListenRequestId) return;
       _cachedExpenses = [];
       notifyListeners();
       return;
@@ -356,53 +316,20 @@ class CreditExpenseProvider extends ChangeNotifier {
         )
         .listen(
           (expenses) {
+            if (requestId != _expenseListenRequestId) return;
             _cachedExpenses = expenses;
+            final key = '${card.creditCardId}_${billingCycle.billingCycleId}';
+            _expensesByBillingCycle[key] = expenses;
             notifyListeners();
           },
           onError: (e, stackTrace) {
+            if (requestId != _expenseListenRequestId) return;
             debugPrint('❌ Failed to listen credit expenses: $e');
             debugPrintStack(stackTrace: stackTrace);
           },
         );
   }
 
-  Future<void> _listenToBillingCycles() async {
-    // Cancel previous listeners
-    for (final subscription in _billingCycleSubscriptions.values) {
-      await subscription.cancel();
-    }
-
-    _billingCycleSubscriptions.clear();
-    _currentBillingCyclePerCreditCard.clear();
-
-    for (final card in _creditCards) {
-      // Skip if no current billing cycle yet
-      if (card.currentBillingCycleId == null ||
-          card.currentBillingCycleId!.isEmpty) {
-        continue;
-      }
-
-      final subscription = _repository
-          .watchBillingCycle(
-            creditCardId: card.creditCardId,
-            billingCycleId: card.currentBillingCycleId!,
-          )
-          .listen((billingCycle) {
-            if (billingCycle == null) return;
-
-            _currentBillingCyclePerCreditCard[card.creditCardId] = billingCycle;
-
-            if (_selectedCreditCard?.creditCardId == card.creditCardId) {
-              _selectedBillingCycleModel = billingCycle;
-              _listenToExpenses();
-            }
-
-            notifyListeners();
-          });
-
-      _billingCycleSubscriptions[card.creditCardId] = subscription;
-    }
-  }
 
   Future<void> editExpense({
     required BuildContext context,
@@ -420,8 +347,9 @@ class CreditExpenseProvider extends ChangeNotifier {
       if (title.isEmpty || amount == null || amount <= 0) {
         throw Exception('Invalid expense details.');
       }
+      final card = selectedCreditCard;
 
-      if (_selectedCreditCard == null) {
+      if (card == null) {
         throw Exception('Please select a credit card.');
       }
 
@@ -430,7 +358,7 @@ class CreditExpenseProvider extends ChangeNotifier {
       }
 
       await _repository.editCreditExpense(
-        creditCardId: _selectedCreditCard!.creditCardId,
+        creditCardId: card.creditCardId,
         billingCycleId: _selectedBillingCycleModel!.billingCycleId,
         expenseId: docId,
         title: title,
@@ -464,9 +392,10 @@ class CreditExpenseProvider extends ChangeNotifier {
     String billingCycleId = '',
   }) async {
     AppLoader.show(context, message: 'Deleting expense...');
+    final card = selectedCreditCard;
 
     try {
-      if (_selectedCreditCard == null) {
+      if (card == null) {
         throw Exception('Please select a credit card.');
       }
 
@@ -476,12 +405,12 @@ class CreditExpenseProvider extends ChangeNotifier {
 
       final targetCardId = creditCardId.isNotEmpty
           ? creditCardId
-          : _selectedCreditCard?.creditCardId;
+          : card.creditCardId;
       final targetCycleId = billingCycleId.isNotEmpty
           ? billingCycleId
           : _selectedBillingCycleModel?.billingCycleId;
 
-      if (targetCardId == null || targetCycleId == null) {
+      if (targetCycleId == null) {
         throw Exception('Missing credit card or billing cycle information.');
       }
 
@@ -502,10 +431,6 @@ class CreditExpenseProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> _init() async {
-    await fetchCreditCards();
-  }
-
   void setExpenseType(ExpenseType type) {
     if (_selectedType == type) return;
     _selectedType = type;
@@ -517,9 +442,6 @@ class CreditExpenseProvider extends ChangeNotifier {
     amountController.dispose();
     descriptionController.dispose();
     _expenseSubscription?.cancel();
-    for (final sub in _billingCycleSubscriptions.values) {
-      sub.cancel();
-    }
     super.dispose();
   }
 }

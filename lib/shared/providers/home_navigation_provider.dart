@@ -64,7 +64,7 @@ class HomeNavigationProvider extends ChangeNotifier {
 
   /// Call this from ANYWHERE (a button, a tab bar, another screen) to
   /// programmatically switch the active screen with a smooth animation.
-  Future<void> switchToScreen(int index, {bool animate = true}) async {
+  Future<void> switchToScreen(int index, {bool animate = false}) async {
     if (index == _currentIndex) return;
 
     final controller = _pageController;
@@ -87,7 +87,7 @@ class HomeNavigationProvider extends ChangeNotifier {
 
   /// Convenience helper for a flip/toggle button — switches between the
   /// two screens without the caller needing to know the raw indices.
-  Future<void> toggleScreen({bool animate = true}) {
+  Future<void> toggleScreen({bool animate = false}) {
     return switchToScreen(
       showCredit ? expenseIndex : creditIndex,
       animate: animate,

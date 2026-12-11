@@ -1,71 +1,64 @@
 import 'package:expence_app/features/creditCardManagement/data/model/billing_cycle_model.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
-import 'package:expence_app/features/creditCardManagement/data/model/credit_card_expense_item_model.dart';
 import 'package:expence_app/features/creditCardManagement/domain/repository/credit_repo.dart';
 import 'package:expence_app/features/expense/domain/repository/expense_repository.dart';
 import 'package:flutter/cupertino.dart';
 
 import '../../../bank/data/model/bank_model.dart';
-import '../../../bank/domain/repository/bank_repository.dart';
 import '../../data/model/credit_payment.dart';
 
 /// Whether a charge field (interest / GST / other charges) is being
 /// entered as a flat amount or as a percentage of the expense amount.
 enum AmountInputMode { amount, percentage }
 
-class CreditCardDetailsProvider extends ChangeNotifier {
-  final Map<String, List<CreditExpenseItem>> _creditCardExpenseByBillingCycle =
-      {};
-  List<BillingCycleModel> _billingCyclesPerCreditCard = [];
-
-  List<BillingCycleModel> get billingCyclesPerCreditCard =>
-      _billingCyclesPerCreditCard;
-  final CreditCardModel? _creditCard;
-
-  CreditCardModel get creditCard => _creditCard!;
-
-  BillingCycleModel? _billingCycleModel;
-
-  Map<String, List<CreditExpenseItem>> get creditCardExpenseByBillingCycle =>
-      _creditCardExpenseByBillingCycle;
-
-  final CreditRepository _creditRepository;
-  final ExpenseRepository _expenseRepository;
-
-  CreditCardDetailsProvider({
+class CreditCardPaymentProvider extends ChangeNotifier {
+  CreditCardPaymentProvider({
     required CreditRepository repository,
-    required BankRepository bankRepository,
     required ExpenseRepository expenseRepository,
     required CreditCardModel creditCard,
+    required BillingCycleModel billingCycleModel,
   }) : _creditRepository = repository,
        _expenseRepository = expenseRepository,
-       _creditCard = creditCard {
-    fetchCreditCardDetails(creditCard.creditCardId);
-
-    // Expense amount is the base for percentage-mode fields, so it needs
-    // its own handler that recalculates them before totalling.
+       _creditCard = creditCard,
+       _billingCycleModel = billingCycleModel {
     expenseAmountCtrl.addListener(_onExpenseAmountChanged);
     interestCtrl.addListener(updateTheTotalAmountIfOtherValueChange);
     lateFeeCtrl.addListener(updateTheTotalAmountIfOtherValueChange);
     gstCtrl.addListener(updateTheTotalAmountIfOtherValueChange);
     otherChargesCtrl.addListener(updateTheTotalAmountIfOtherValueChange);
 
-    // Percentage inputs recompute their corresponding amount field.
-    interestPercentCtrl.addListener(
-      () =>
-          _recalcPercentField(_interestMode, interestPercentCtrl, interestCtrl),
-    );
-    gstPercentCtrl.addListener(
-      () => _recalcPercentField(_gstMode, gstPercentCtrl, gstCtrl),
-    );
-    otherChargesPercentCtrl.addListener(
-      () => _recalcPercentField(
-        _otherChargesMode,
-        otherChargesPercentCtrl,
-        otherChargesCtrl,
-      ),
-    );
+    _selectedBank = cashBank;
+
+    paymentScreenFieldInit();
+    // populateCreditPaymentDetails();
   }
+
+  final CreditCardModel? _creditCard;
+
+  CreditCardModel get creditCard => _creditCard!;
+
+  final CreditRepository _creditRepository;
+  final ExpenseRepository _expenseRepository;
+
+  final BillingCycleModel _billingCycleModel;
+
+  BillingCycleModel get billingCycleModel => _billingCycleModel;
+
+  BankModel? _selectedBank;
+
+  BankModel? get selectedBank => _selectedBank;
+
+  DateTime _paymentDate = DateTime.now();
+
+  DateTime get paymentDate => _paymentDate;
+
+  bool _isSubmitting = false;
+
+  bool get isSubmitting => _isSubmitting;
+
+  String? _errorMessage;
+
+  String? get errorMessage => _errorMessage;
 
   final formKey = GlobalKey<FormState>();
   final TextEditingController expenseAmountCtrl = TextEditingController();
@@ -177,65 +170,8 @@ class CreditCardDetailsProvider extends ChangeNotifier {
 
   // ─────────────────────────────────────────────────────────────────────
 
-  BankModel? _selectedBank;
-
-  BankModel? get selectedBank => _selectedBank;
-
-  DateTime _paymentDate = DateTime.now();
-
-  DateTime get paymentDate => _paymentDate;
-
-  bool _isSubmitting = false;
-
-  bool get isSubmitting => _isSubmitting;
-
-  String? _errorMessage;
-
-  String? get errorMessage => _errorMessage;
-
-  // ── Screen-scoped payment target (passed in from the screen, not
-  // resolved from "current" state) ────────────────────────────────────
-  CreditCardModel? _paymentCreditCard;
-  BillingCycleModel? _paymentBillingCycle;
-  bool _isCurrentCycle = true;
-
-  CreditCardModel get paymentCreditCard => _paymentCreditCard ?? _creditCard!;
-
-  BillingCycleModel? get paymentBillingCycle => _paymentBillingCycle;
-
-  bool get isCurrentCycle => _isCurrentCycle;
-
-  double highestCurrentMonth(String billingCycleId) =>
-      _creditCardExpenseByBillingCycle[billingCycleId]
-          ?.map((expenseItem) => expenseItem.amount)
-          .reduce((a, b) => a > b ? a : b) ??
-      0.0;
-
-  List<CreditExpenseItem> getBillingCycleItemsById(String billingCycleId) {
-    final items = _creditCardExpenseByBillingCycle[billingCycleId];
-
-    if (items == null) {
-      fetchCreditCardExpenseByBillingCycleId(
-        billingCycleId,
-        creditCard.creditCardId,
-      );
-      return [];
-    }
-
-    return items;
-  }
-
-  void paymentScreenFieldInit(
-    CreditCardModel creditCard,
-    BillingCycleModel billingCycle, {
-    required BankModel bank,
-    bool isCurrentCycle = true,
-  }) {
-    _paymentCreditCard = creditCard;
-    _paymentBillingCycle = billingCycle;
-    _isCurrentCycle = isCurrentCycle;
-
-    expenseAmountCtrl.text = billingCycle.totalAmount.toStringAsFixed(2);
+  void paymentScreenFieldInit() {
+    expenseAmountCtrl.text = _billingCycleModel.totalAmount.toStringAsFixed(2);
     interestCtrl.text = '0';
     lateFeeCtrl.text = '0';
     gstCtrl.text = '0';
@@ -247,32 +183,9 @@ class CreditCardDetailsProvider extends ChangeNotifier {
     _interestMode = AmountInputMode.amount;
     _gstMode = AmountInputMode.amount;
     _otherChargesMode = AmountInputMode.amount;
-
-    _selectedBank = bank;
-    totalPaidCtrl.text = billingCycle.totalAmount.toStringAsFixed(2);
+    totalPaidCtrl.text = _billingCycleModel.totalAmount.toStringAsFixed(2);
 
     notifyListeners();
-  }
-
-  BillingCycleModel? get currentBillingCycle {
-    if (_creditCard == null) return null;
-
-    try {
-      return _billingCyclesPerCreditCard.firstWhere(
-        (e) => e.billingCycleId == _creditCard.currentBillingCycleId,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void setBillingCycleId(BillingCycleModel billingCycleModel) {
-    _billingCycleModel = billingCycleModel;
-    if (_creditCard != null) {
-      fetchCreditCardDetails(_creditCard.creditCardId);
-    } else {
-      notifyListeners();
-    }
   }
 
   void setSelectedBank(BankModel? bank) {
@@ -283,49 +196,6 @@ class CreditCardDetailsProvider extends ChangeNotifier {
   void setPaymentDate(DateTime date) {
     _paymentDate = date;
     notifyListeners();
-  }
-
-  Future<List<CreditExpenseItem>> fetchCreditCardExpenseByBillingCycleId(
-    String? billingCycleId,
-    String? cardId,
-  ) async {
-    if (billingCycleId == null || cardId == null) {
-      return [];
-    }
-
-    final creditExpenseItems = await _creditRepository
-        .fetchCreditExpensesByBillingCycleId(
-          creditCardId: cardId,
-          billingCycleId: billingCycleId,
-        );
-
-    _creditCardExpenseByBillingCycle[billingCycleId] = creditExpenseItems;
-
-    notifyListeners();
-
-    return creditExpenseItems;
-  }
-
-  Future<void> fetchCreditCardDetails(String? cardId) async {
-    if (cardId == null) return;
-
-    try {
-      _billingCyclesPerCreditCard = await _creditRepository.fetchBillingCycles(
-        creditCardId: cardId,
-      );
-
-      _billingCycleModel = currentBillingCycle;
-
-      _creditCardExpenseByBillingCycle[currentBillingCycle?.billingCycleId ??
-          ''] = await fetchCreditCardExpenseByBillingCycleId(
-        currentBillingCycle?.billingCycleId,
-        cardId,
-      );
-    } catch (e) {
-      debugPrint("Cannot fetch credit details $e");
-    } finally {
-      notifyListeners();
-    }
   }
 
   void updateTheTotalAmountIfOtherValueChange() {
@@ -351,13 +221,8 @@ class CreditCardDetailsProvider extends ChangeNotifier {
       return false;
     }
 
-    final card = _paymentCreditCard;
-    final cycle = _paymentBillingCycle;
-    if (card == null || cycle == null) {
-      _errorMessage = 'No billing cycle found for this payment';
-      notifyListeners();
-      return false;
-    }
+    final card = creditCard;
+    final cycle = _billingCycleModel;
 
     _isSubmitting = true;
     notifyListeners();
@@ -400,13 +265,20 @@ class CreditCardDetailsProvider extends ChangeNotifier {
         return false;
       }
 
-      if (_creditCard != null) {
-        await fetchCreditCardDetails(_creditCard!.creditCardId);
-      }
-
       return true;
     } catch (e) {
-      _errorMessage = 'Payment failed: $e';
+      debugPrint('Credit payment error ($e): ${e.runtimeType}');
+      for (final prop in ['error', 'stack', 'message']) {
+        try {
+          final val = (e as dynamic).error; // or inspect via JS interop
+          debugPrint('boxed.error: $val');
+          try {
+            debugPrint('boxed.error.stack: ${(val as dynamic).stack}');
+          } catch (_) {}
+          break;
+        } catch (_) {}
+      }
+      _errorMessage = 'Payment failed. Please try again.';
       return false;
     } finally {
       _isSubmitting = false;

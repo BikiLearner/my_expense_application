@@ -1,61 +1,22 @@
 // lib/features/creditCardManagement/presentation/screen/credit_payment_screen.dart
 import 'package:expence_app/core/theme/app_color.dart';
-import 'package:expence_app/features/bank/presentation/provider/bank_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/widgets/bank_selector_field.dart';
 import '../../../bank/data/model/bank_model.dart';
 import '../../data/model/billing_cycle_model.dart';
-import '../../data/model/credit_card.dart';
 import '../provider/credit_card_payment_provider.dart';
 
 const double _kDesktopBreakpoint = 900;
 const double _kMaxContentWidth = 980;
 
-class CreditPaymentScreen extends StatefulWidget {
-  final CreditCardModel creditCard;
-  final BillingCycleModel billingCycle;
-  final bool isCurrentCycle;
-
-  const CreditPaymentScreen({
-    super.key,
-    required this.creditCard,
-    required this.billingCycle,
-    required this.isCurrentCycle,
-  });
-
-  @override
-  State<CreditPaymentScreen> createState() => _CreditPaymentScreenState();
-}
-
-class _CreditPaymentScreenState extends State<CreditPaymentScreen> {
-  late CreditCardDetailsProvider provider;
-  late BankModel currentBank;
-
-  @override
-  void initState() {
-    super.initState();
-
-    provider = context.read<CreditCardDetailsProvider>();
-
-    currentBank = context.read<BankProvider>().banks.first;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      provider.paymentScreenFieldInit(
-        widget.creditCard,
-        widget.billingCycle,
-        bank: currentBank,
-        isCurrentCycle: widget.isCurrentCycle,
-      );
-    });
-  }
+class CreditPaymentScreen extends StatelessWidget {
+  const CreditPaymentScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.read<CreditCardDetailsProvider>();
+    final provider = context.read<CreditCardPaymentProvider>();
     return Scaffold(
       backgroundColor: AppColor.creditSurface,
       appBar: AppBar(
@@ -102,7 +63,7 @@ class _CreditPaymentScreenState extends State<CreditPaymentScreen> {
 // Mobile: single column, stacked sections
 // ─────────────────────────────────────────────────────────────────────────
 class _MobileLayout extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
   const _MobileLayout({required this.provider});
 
@@ -146,7 +107,7 @@ class _MobileLayout extends StatelessWidget {
 // right column (amount breakdown + total + confirm)
 // ─────────────────────────────────────────────────────────────────────────
 class _DesktopLayout extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
   const _DesktopLayout({required this.provider});
 
@@ -260,10 +221,10 @@ class _SectionCard extends StatelessWidget {
 class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, BillingCycleModel?>(
-      selector: (_, p) => p.paymentBillingCycle,
+    return Selector<CreditCardPaymentProvider, BillingCycleModel?>(
+      selector: (_, p) => p.billingCycleModel,
       builder: (context, cycle, __) {
-        final provider = context.read<CreditCardDetailsProvider>();
+        final provider = context.read<CreditCardPaymentProvider>();
         return Container(
           width: double.infinity,
           padding: const EdgeInsets.all(22),
@@ -306,7 +267,7 @@ class _SummaryCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      provider.paymentCreditCard.cardName,
+                      provider.creditCard.cardName,
                       style: TextStyle(
                         color: AppColor.creditAccent.withOpacity(.8),
                         fontSize: 14,
@@ -355,19 +316,21 @@ class _SummaryCard extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────
 // Bank dropdown
 // ─────────────────────────────────────────────────────────────────────────
+
+//TODO:Bank drop down issue if not fetch correctly fix it
 class _BankDropdown extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
   const _BankDropdown({required this.provider});
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, BankModel?>(
+    return Selector<CreditCardPaymentProvider, BankModel?>(
       selector: (_, p) => p.selectedBank,
       builder: (_, selectedBank, __) {
         return BankSelectorField(
           selectedBankId: selectedBank?.id,
-          includeCash: false,
+          includeCash: true,
           label: 'Paid From',
           onChanged: provider.setSelectedBank,
           validator: (bank) => bank == null ? 'Select a bank' : null,
@@ -381,13 +344,13 @@ class _BankDropdown extends StatelessWidget {
 // Date tile
 // ─────────────────────────────────────────────────────────────────────────
 class _DateTile extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
   const _DateTile({required this.provider});
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, DateTime>(
+    return Selector<CreditCardPaymentProvider, DateTime>(
       selector: (_, p) => p.paymentDate,
       builder: (context, paymentDate, __) {
         return InkWell(
@@ -450,7 +413,7 @@ class _DateTile extends StatelessWidget {
 // Interest / GST / Other Charges support a ₹ ⇄ % toggle.
 // ─────────────────────────────────────────────────────────────────────────
 class _AmountFields extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
   const _AmountFields({required this.provider});
 
@@ -503,10 +466,7 @@ class _AmountFields extends StatelessWidget {
         if (!twoCol) {
           return Column(
             children: [
-              for (final t in tiles) ...[
-                t,
-                const SizedBox(height: 12),
-              ],
+              for (final t in tiles) ...[t, const SizedBox(height: 12)],
             ],
           );
         }
@@ -516,10 +476,7 @@ class _AmountFields extends StatelessWidget {
           runSpacing: 12,
           children: [
             for (final t in tiles)
-              SizedBox(
-                width: (constraints.maxWidth - 12) / 2,
-                child: t,
-              ),
+              SizedBox(width: (constraints.maxWidth - 12) / 2, child: t),
           ],
         );
       },
@@ -533,12 +490,12 @@ class _AmountFields extends StatelessWidget {
 // resolved ₹ amount is always shown as a helper line under the field.
 // ─────────────────────────────────────────────────────────────────────────
 class _PercentableAmountField extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
   final String label;
   final IconData icon;
   final TextEditingController amountCtrl;
   final TextEditingController percentCtrl;
-  final AmountInputMode Function(CreditCardDetailsProvider) modeSelector;
+  final AmountInputMode Function(CreditCardPaymentProvider) modeSelector;
   final ValueChanged<AmountInputMode> onModeChanged;
 
   const _PercentableAmountField({
@@ -553,7 +510,7 @@ class _PercentableAmountField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, AmountInputMode>(
+    return Selector<CreditCardPaymentProvider, AmountInputMode>(
       selector: (_, p) => modeSelector(p),
       builder: (context, mode, __) {
         final isPercent = mode == AmountInputMode.percentage;
@@ -567,67 +524,68 @@ class _PercentableAmountField extends StatelessWidget {
                 Expanded(
                   child: isPercent
                       ? TextFormField(
-                    controller: percentCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: '$label (%)',
-                      labelStyle: TextStyle(
-                        color: AppColor.creditAccent.withOpacity(.5),
-                        fontSize: 13,
-                      ),
-                      suffixText: '%',
-                      suffixStyle: TextStyle(
-                        color: AppColor.creditAccent.withOpacity(.7),
-                      ),
-                      prefixIcon: Icon(
-                        icon,
-                        color: AppColor.creditAccent,
-                        size: 18,
-                      ),
-                      filled: true,
-                      fillColor: AppColor.cardBg,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 14,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                        BorderSide(color: AppColor.cardBorder),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColor.creditAccent,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Required';
-                      }
-                      final v = double.tryParse(value);
-                      if (v == null) return 'Invalid %';
-                      if (v < 0 || v > 100) return '0–100 only';
-                      return null;
-                    },
-                  )
+                          controller: percentCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                          ),
+                          decoration: InputDecoration(
+                            labelText: '$label (%)',
+                            labelStyle: TextStyle(
+                              color: AppColor.creditAccent.withOpacity(.5),
+                              fontSize: 13,
+                            ),
+                            suffixText: '%',
+                            suffixStyle: TextStyle(
+                              color: AppColor.creditAccent.withOpacity(.7),
+                            ),
+                            prefixIcon: Icon(
+                              icon,
+                              color: AppColor.creditAccent,
+                              size: 18,
+                            ),
+                            filled: true,
+                            fillColor: AppColor.cardBg,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: BorderSide(
+                                color: AppColor.cardBorder,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(
+                                color: AppColor.creditAccent,
+                                width: 2,
+                              ),
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Required';
+                            }
+                            final v = double.tryParse(value);
+                            if (v == null) return 'Invalid %';
+                            if (v < 0 || v > 100) return '0–100 only';
+                            return null;
+                          },
+                        )
                       : _AmountField(
-                    controller: amountCtrl,
-                    label: label,
-                    icon: icon,
-                  ),
+                          controller: amountCtrl,
+                          label: label,
+                          icon: icon,
+                        ),
                 ),
                 const SizedBox(width: 8),
                 _ModeToggleChip(
@@ -769,11 +727,9 @@ class _AmountField extends StatelessWidget {
 // Total card — visually distinct footer summary before confirm
 // ─────────────────────────────────────────────────────────────────────────
 class _TotalCard extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
-  const _TotalCard({
-    required this.provider,
-  });
+  const _TotalCard({required this.provider});
 
   @override
   Widget build(BuildContext context) {
@@ -790,9 +746,7 @@ class _TotalCard extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColor.creditAccent.withOpacity(.25),
-        ),
+        border: Border.all(color: AppColor.creditAccent.withOpacity(.25)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(.12),
@@ -864,7 +818,7 @@ class _ErrorText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, String?>(
+    return Selector<CreditCardPaymentProvider, String?>(
       selector: (_, p) => p.errorMessage,
       builder: (_, errorMessage, __) {
         if (errorMessage == null) return const SizedBox.shrink();
@@ -893,15 +847,13 @@ class _ErrorText extends StatelessWidget {
 }
 
 class _ConfirmButton extends StatelessWidget {
-  final CreditCardDetailsProvider provider;
+  final CreditCardPaymentProvider provider;
 
-  const _ConfirmButton({
-    required this.provider,
-  });
+  const _ConfirmButton({required this.provider});
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, bool>(
+    return Selector<CreditCardPaymentProvider, bool>(
       selector: (_, p) => p.isSubmitting,
       builder: (context, isSubmitting, __) {
         return SizedBox(
@@ -911,28 +863,26 @@ class _ConfirmButton extends StatelessWidget {
             onPressed: isSubmitting
                 ? null
                 : () async {
-              try {
-                final success = await provider.submit();
+                    try {
+                      final success = await provider.submit();
 
-                if (success && context.mounted) {
-                  Navigator.of(context).pop(true);
-                }
-              } catch (e, stack) {
-                debugPrint('❌ PAYMENT ERROR: $e');
-                debugPrint('❌ PAYMENT STACK:');
-                debugPrintStack(stackTrace: stack);
+                      if (success && context.mounted) {
+                        Navigator.of(context).pop(true);
+                      }
+                    } catch (e, stack) {
+                      debugPrint('❌ PAYMENT ERROR: $e');
+                      debugPrint('❌ PAYMENT STACK:');
+                      debugPrintStack(stackTrace: stack);
 
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        'Payment failed: ${e.toString()}',
-                      ),
-                    ),
-                  );
-                }
-              }
-            },
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Payment failed: ${e.toString()}'),
+                          ),
+                        );
+                      }
+                    }
+                  },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColor.creditAccent,
               foregroundColor: AppColor.creditDark,
@@ -943,25 +893,25 @@ class _ConfirmButton extends StatelessWidget {
             ),
             child: isSubmitting
                 ? const SizedBox(
-              height: 22,
-              width: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.4,
-                color: AppColor.creditDark,
-              ),
-            )
+                    height: 22,
+                    width: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: AppColor.creditDark,
+                    ),
+                  )
                 : ListenableBuilder(
-              listenable: provider.totalPaidCtrl,
-              builder: (context, _) {
-                return Text(
-                  'Confirm Payment · ₹${provider.totalPaidCtrl.text}',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                    listenable: provider.totalPaidCtrl,
+                    builder: (context, _) {
+                      return Text(
+                        'Confirm Payment · ₹${provider.totalPaidCtrl.text}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           ),
         );
       },

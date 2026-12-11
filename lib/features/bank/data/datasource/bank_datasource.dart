@@ -327,29 +327,23 @@ class BankDatasource {
   }
 
   /// 2️⃣ Calculates the previous month and fetches its closing balance.
-  Future<double> getPreviousMonthClosing({required String bankId}) async {
+  Future<double> getPreviousMonthClosing({
+    required String bankId,
+  }) async {
     final bankRef = _bankRef(bankId: bankId);
-    final snapshot = await _monthAmount(bankRef: bankRef).get();
-    final monthId = getMonthId();
+    final currentMonthId = getMonthId();
+
+    final snapshot = await _monthAmount(bankRef: bankRef)
+        .where(FieldPath.documentId, isLessThan: currentMonthId)
+        .orderBy(FieldPath.documentId, descending: true)
+        .limit(1)
+        .get();
 
     if (snapshot.docs.isEmpty) return 0.0;
 
-    final months =
-        snapshot.docs
-            .map((doc) => doc.id)
-            .where((id) => id.compareTo(monthId) < 0)
-            .toList()
-          ..sort();
-
-    if (months.isEmpty) return 0.0;
-
-    final latestPreviousMonthId = months.last;
-
-    final previousDoc = snapshot.docs.firstWhere(
-      (doc) => doc.id == latestPreviousMonthId,
-    );
-
-    return (previousDoc.data()['currentAmount'] ?? 0).toDouble();
+    return (snapshot.docs.first.data()['currentAmount'] as num?)
+        ?.toDouble() ??
+        0.0;
   }
 
   Future<double?> getBankMonthBalance({required String bankId}) async {
@@ -381,11 +375,17 @@ class BankDatasource {
     required double totalAdded,
     required double currentAmount,
   }) async {
+
+
     final bankRef = _bankRef(bankId: bankId);
     final monthId = getMonthId();
     final monthRef = _monthAmountdocRef(monthId: monthId, bankRef: bankRef);
 
     await _firestore.runTransaction((tx) async {
+      final snapshot = await tx.get(monthRef);
+      if (snapshot.exists) {
+        return;
+      }
       tx.set(monthRef, {
         'surplusPreviousMonth': surplusValue,
         'totalAdded': totalAdded,

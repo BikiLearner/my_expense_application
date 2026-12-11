@@ -2,6 +2,7 @@ import 'package:expence_app/features/creditCardManagement/data/model/credit_card
 
 import '../../data/model/billing_cycle_model.dart';
 import '../../data/model/credit_card_expense_item_model.dart';
+import '../../data/model/credit_overview.dart';
 import '../../data/model/credit_payment.dart';
 
 abstract class CreditRepository {
@@ -85,7 +86,11 @@ abstract class CreditRepository {
     required String billingCycleId,
   });
 
+
+  // domain/repository/credit_repo.dart
+  Stream<CreditOverview> watchCreditOverview({int cycleLimit = 6});
   Future<List<BillingCycleModel>> fetchBillingCycles({
     required String creditCardId,
+    int? limit,
   });
 }

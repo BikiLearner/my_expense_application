@@ -5,12 +5,15 @@ import 'package:expence_app/features/creditCardManagement/data/model/credit_paym
 import '../../domain/repository/credit_repo.dart';
 import '../datasource/credit_firestore_datasource.dart';
 import '../model/credit_card_expense_item_model.dart';
+import '../model/credit_overview.dart';
 
 class CreditRepositoryImpl implements CreditRepository {
   CreditRepositoryImpl({CreditFirestoreDatasource? datasource})
     : _datasource = datasource ?? CreditFirestoreDatasource();
 
   final CreditFirestoreDatasource _datasource;
+
+
 
   @override
   Future<void> addCreditExpense({
@@ -180,11 +183,15 @@ class CreditRepositoryImpl implements CreditRepository {
   }
 
   @override
+  Stream<CreditOverview> watchCreditOverview({int cycleLimit = 6}) =>
+      _datasource.watchCreditOverview(cycleLimit: cycleLimit);
+
+  @override
   Future<List<BillingCycleModel>> fetchBillingCycles({
     required String creditCardId,
-  }) {
-    return _datasource.fetchBillingCycles(creditCardId: creditCardId);
-  }
+    int? limit,
+  }) =>
+      _datasource.fetchBillingCycles(creditCardId: creditCardId, limit: limit);
 
   @override
   Future<void> reconcileBillingCycles(CreditCardModel card, DateTime now) {

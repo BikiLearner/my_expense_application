@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expence_app/core/constants/collection_name_constant.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
@@ -6,6 +8,7 @@ import 'package:flutter/cupertino.dart';
 import '../../../../core/services/session_maganger.dart';
 import '../model/billing_cycle_model.dart';
 import '../model/credit_card_expense_item_model.dart';
+import '../model/credit_overview.dart';
 import '../model/credit_payment.dart';
 
 class CreditFirestoreDatasource {
@@ -466,6 +469,9 @@ class CreditFirestoreDatasource {
       );
 
       await docRef.set(creditCardModel.toFirestore());
+
+      await reconcileBillingCycles(creditCardModel, DateTime.now());
+
     } on FirebaseException catch (e) {
       debugPrint('Firebase Error: ${e.code} - ${e.message}');
       rethrow;
@@ -686,14 +692,101 @@ class CreditFirestoreDatasource {
     });
   }
 
+  Stream<CreditOverview> watchCreditOverview({int cycleLimit = 6}) {
+    late final StreamController<CreditOverview> controller;
+    final liveSubs = <String, StreamSubscription<BillingCycleModel?>>{};
+    final live = <String, BillingCycleModel>{};
+    final pending = <String>{}; // cards still waiting for their first cycle event
+    var cards = <CreditCardModel>[];
+    var history = <String, List<BillingCycleModel>>{};
+    var cancelled = false;
+
+    void emitIfReady() {
+      if (cancelled || controller.isClosed || pending.isNotEmpty) return;
+      controller.add(CreditOverview(
+        cards: List.unmodifiable(cards),
+        currentCycles: Map.unmodifiable(live),
+        cycleHistory: Map.unmodifiable(history),
+        cycleLimit: cycleLimit,
+      ));
+    }
+
+    Future<void> start() async {
+      try {
+        // One-time reads, run in parallel
+        final fetched = await fetchCreditCards();
+        final histories = await Future.wait(fetched.map((c) =>
+            fetchBillingCycles(creditCardId: c.creditCardId, limit: cycleLimit)));
+
+        if (cancelled) return; // refreshed or disposed while loading
+
+        cards = fetched;
+        history = {
+          for (var i = 0; i < fetched.length; i++)
+            fetched[i].creditCardId: histories[i],
+        };
+
+        final watched = fetched
+            .where((c) => (c.currentBillingCycleId ?? '').isNotEmpty)
+            .toList();
+        pending.addAll(watched.map((c) => c.creditCardId));
+
+        // Live part: only each card's current cycle
+        for (final card in watched) {
+          final id = card.creditCardId;
+          liveSubs[id] = watchBillingCycle(
+            creditCardId: id,
+            billingCycleId: card.currentBillingCycleId!,
+          ).listen(
+                (cycle) {
+              pending.remove(id);
+              if (cycle == null) {
+                live.remove(id);
+              } else {
+                live[id] = cycle;
+              }
+              emitIfReady();
+            },
+            onError: (Object e, StackTrace st) {
+              pending.remove(id);
+              if (!cancelled && !controller.isClosed) controller.addError(e, st);
+              emitIfReady();
+            },
+          );
+        }
+
+        emitIfReady(); // covers the case where no card has a current cycle
+      } catch (e, st) {
+        if (!cancelled && !controller.isClosed) controller.addError(e, st);
+      }
+    }
+
+    controller = StreamController<CreditOverview>(
+      onListen: start,
+      onCancel: () async {
+        cancelled = true;
+        for (final s in liveSubs.values) {
+          await s.cancel();
+        }
+        liveSubs.clear();
+        live.clear();
+        pending.clear();
+      },
+    );
+
+    return controller.stream;
+  }
+
   Future<List<BillingCycleModel>> fetchBillingCycles({
     required String creditCardId,
+    int? limit,
   }) async {
-    final snapshot = await _creditCardRef(creditCardId: creditCardId)
+    Query<Map<String, dynamic>> query = _creditCardRef(creditCardId: creditCardId)
         .collection(CollectionName.billingCycle)
-        .orderBy('startDate', descending: true)
-        .get();
+        .orderBy('startDate', descending: true);
+    if (limit != null) query = query.limit(limit);
 
+    final snapshot = await query.get();
     return snapshot.docs
         .map((doc) => BillingCycleModel.fromFirestore(doc.id, doc.data()))
         .toList();

@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 class LinkedFlipCard extends StatefulWidget {
@@ -7,12 +6,17 @@ class LinkedFlipCard extends StatefulWidget {
   final Widget back;
   final Duration duration;
 
+  /// How far (in logical pixels) the faces drift while switching.
+  /// Set to 0 for a pure fade-through.
+  final double slideOffset;
+
   const LinkedFlipCard({
     super.key,
     required this.showBack,
     required this.front,
     required this.back,
-    this.duration = const Duration(milliseconds: 500),
+    this.duration = const Duration(milliseconds: 380),
+    this.slideOffset = 32,
   });
 
   @override
@@ -22,17 +26,25 @@ class LinkedFlipCard extends StatefulWidget {
 class _LinkedFlipCardState extends State<LinkedFlipCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late Animation<double> _angle;
+  late final Animation<double> _progress;
+
+  // Each side is only built once it has been shown, so the hidden one
+  // doesn't cost anything until it's needed.
+  late bool _frontBuilt;
+  late bool _backBuilt;
 
   @override
   void initState() {
     super.initState();
+    _frontBuilt = !widget.showBack;
+    _backBuilt = widget.showBack;
+
     _controller = AnimationController(
       vsync: this,
       duration: widget.duration,
       value: widget.showBack ? 1.0 : 0.0,
     );
-    _angle = CurvedAnimation(
+    _progress = CurvedAnimation(
       parent: _controller,
       curve: Curves.easeInOutCubic,
     );
@@ -47,11 +59,11 @@ class _LinkedFlipCardState extends State<LinkedFlipCard>
     }
 
     if (widget.showBack != oldWidget.showBack) {
-      // Animate from wherever the controller currently is — no jump,
-      // even if the user toggles rapidly mid-flip.
       if (widget.showBack) {
+        _backBuilt = true;
         _controller.forward();
       } else {
+        _frontBuilt = true;
         _controller.reverse();
       }
     }
@@ -65,37 +77,84 @@ class _LinkedFlipCardState extends State<LinkedFlipCard>
 
   @override
   Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (_frontBuilt)
+          _Face(
+            progress: _progress,
+            isBack: false,
+            slideOffset: widget.slideOffset,
+            child: widget.front,
+          ),
+        if (_backBuilt)
+          _Face(
+            progress: _progress,
+            isBack: true,
+            slideOffset: widget.slideOffset,
+            child: widget.back,
+          ),
+      ],
+    );
+  }
+}
+
+class _Face extends StatelessWidget {
+  final Animation<double> progress;
+  final bool isBack;
+  final double slideOffset;
+  final Widget child;
+
+  const _Face({
+    required this.progress,
+    required this.isBack,
+    required this.slideOffset,
+    required this.child,
+  });
+
+  static const _fadeOut = Interval(0.0, 0.45, curve: Curves.easeIn);
+  static const _fadeIn = Interval(0.35, 1.0, curve: Curves.easeOut);
+
+  @override
+  Widget build(BuildContext context) {
     return AnimatedBuilder(
-      animation: _angle,
+      animation: progress,
+      // The face itself is passed in as `child`, so it is not rebuilt
+      // on every animation frame, only wrapped in new transforms.
+      child: RepaintBoundary(child: child),
       builder: (context, child) {
-        final progress = _angle.value; // 0 -> 1
-        final radians = progress * math.pi;
-        final isFront = progress < 0.5;
+        final p = progress.value; // 0 = front, 1 = back
 
-        // Subtle "lift" scale as the card turns edge-on, settling back
-        // to 1.0 at both ends — makes the flip feel dimensional rather
-        // than a flat rotation.
-        final liftProgress = math.sin(progress * math.pi); // 0 -> 1 -> 0
-        final scale = 1.0 - (liftProgress * 0.04);
+        final double opacity;
+        final double dx;
+        final double scale;
 
-        // Fade the face slightly as it crosses the edge-on point to
-        // hide any z-fighting/aliasing at exactly 90 degrees.
-        final edgeFade = 1.0 - (liftProgress * 0.15);
+        if (isBack) {
+          opacity = _fadeIn.transform(p);
+          dx = (1 - p) * slideOffset; // arrives from the right
+          scale = 0.96 + 0.04 * p;
+        } else {
+          opacity = 1 - _fadeOut.transform(p);
+          dx = -p * slideOffset; // leaves to the left
+          scale = 1 - 0.04 * p;
+        }
 
-        return Transform(
-          alignment: Alignment.center,
-          transform: Matrix4.identity()
-            ..setEntry(3, 2, 0.0015) // slightly stronger perspective
-            ..scale(scale)
-            ..rotateY(radians),
-          child: Opacity(
-            opacity: edgeFade.clamp(0.0, 1.0),
-            child: isFront
-                ? widget.front
-                : Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()..rotateY(math.pi),
-              child: widget.back,
+        final hidden = opacity <= 0.0;
+        final interactive = isBack ? p >= 0.5 : p < 0.5;
+
+        return Offstage(
+          offstage: hidden, // keeps state (scroll position) alive
+          child: TickerMode(
+            enabled: !hidden, // pauses animations inside the hidden side
+            child: IgnorePointer(
+              ignoring: !interactive,
+              child: Opacity(
+                opacity: opacity.clamp(0.0, 1.0),
+                child: Transform.translate(
+                  offset: Offset(dx, 0),
+                  child: Transform.scale(scale: scale, child: child),
+                ),
+              ),
             ),
           ),
         );

@@ -1,4 +1,6 @@
 import 'package:expence_app/core/constants/date_constant.dart';
+import 'package:expence_app/core/utils/compact_number_formatter.dart';
+import 'package:expence_app/core/widgets/long_press_message.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/screens/credit_card_screen.dart';
 import 'package:expence_app/features/history/presentation/provider/history_page_provider.dart';
 import 'package:expence_app/features/history/presentation/widgets/bank_monthly_break_down_screen.dart';
@@ -39,8 +41,11 @@ class GrandTotalBanner extends StatelessWidget {
     ).format(DateTime.parse("$monthKey-01"));
 
     return Selector<HistoryPageProvider, (YearStats?, MonthStats?, int)>(
-      selector: (_, provider) =>
-          (provider.yearStats, provider.monthStats, provider.totalDays),
+      selector: (_, provider) => (
+        provider.yearStats,
+        provider.monthStats,
+        provider.daysInSelectedMonth,
+      ),
       builder: (context, stats, child) {
         final YearStats? yearStats = stats.$1;
         final MonthStats? monthStats = stats.$2;
@@ -123,7 +128,9 @@ class GrandTotalBanner extends StatelessWidget {
                   Row(
                     children: [
                       GestureDetector(
-                        onTap: context.read<HomeNavigationProvider>().toggleScreen,
+                        onTap: context
+                            .read<HomeNavigationProvider>()
+                            .toggleScreen,
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
@@ -262,23 +269,26 @@ class GrandTotalBanner extends StatelessWidget {
 
             const SizedBox(height: 8),
 
-            InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        MonthlyExpensePage(label: label, monthKey: monthKey),
+            LongPressMessage(
+              message: monthStats.grandTotal.toStringAsFixed(0),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          MonthlyExpensePage(label: label, monthKey: monthKey),
+                    ),
+                  );
+                },
+                child: Text(
+                  CompactNumberFormatter.format(monthStats.grandTotal),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -1,
                   ),
-                );
-              },
-              child: Text(
-                "₹${monthStats.grandTotal.toStringAsFixed(0)}",
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: -1,
                 ),
               ),
             ),
@@ -287,7 +297,7 @@ class GrandTotalBanner extends StatelessWidget {
 
             Text(
               "${providerHistory.selectedYear} expenses : "
-              "₹${yearStats.grandTotal.toStringAsFixed(0)}",
+              "₹${CompactNumberFormatter.format(yearStats.grandTotal)}",
               style: const TextStyle(
                 color: Color(0xFF64FFDA),
                 fontSize: 16,
@@ -314,7 +324,7 @@ class GrandTotalBanner extends StatelessWidget {
               HistoryStatItem(
                 icon: Icons.trending_down,
                 label: "Expenses",
-                value: "₹${yearStats.grandTotal.toStringAsFixed(0)}",
+                value: CompactNumberFormatter.format(yearStats.grandTotal),
                 color: Colors.redAccent,
                 onTap: () {},
               ),
@@ -324,23 +334,26 @@ class GrandTotalBanner extends StatelessWidget {
               Selector<BankProvider, double>(
                 selector: (_, provider) => provider.totalBankBalance,
                 builder: (_, total, __) {
-                  return HistoryStatItem(
-                    icon: total >= 0
-                        ? Icons.account_balance_wallet
-                        : Icons.warning,
-                    label: "Money Left",
-                    value: "₹${total.toStringAsFixed(0)}",
-                    color: total >= 0 ? Colors.greenAccent : Colors.redAccent,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => BankMonthlyBreakdownScreen(
-                            year: providerHistory.selectedYear,
+                  return LongPressMessage(
+                    message: total.toStringAsFixed(0),
+                    child: HistoryStatItem(
+                      icon: total >= 0
+                          ? Icons.account_balance_wallet
+                          : Icons.warning,
+                      label: "Money Left",
+                      value: CompactNumberFormatter.format(total),
+                      color: total >= 0 ? Colors.greenAccent : Colors.redAccent,
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BankMonthlyBreakdownScreen(
+                              year: providerHistory.selectedYear,
+                            ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   );
                 },
               ),
@@ -378,80 +391,89 @@ class GrandTotalBanner extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              HistoryStatItem(
-                icon: Icons.savings_outlined,
-                label: "Saving",
-                value: "₹${monthStats.saving.toStringAsFixed(0)}",
-                extraWidget: HistoryQuickStatCard(
-                  icon: Icons.trending_up,
-                  label: 'Avg = ',
-                  value: (monthStats.saving / totalDays).toStringAsFixed(0),
+              LongPressMessage(
+                message: monthStats.saving.toStringAsFixed(0),
+                child: HistoryStatItem(
+                  icon: Icons.savings_outlined,
+                  label: "Saving",
+                  value: CompactNumberFormatter.format(monthStats.saving),
+                  extraWidget: HistoryQuickStatCard(
+                    icon: Icons.trending_up,
+                    label: 'Avg = ',
+                    value: (monthStats.saving / totalDays).toStringAsFixed(0),
+                    color: Colors.greenAccent,
+                  ),
                   color: Colors.greenAccent,
-                ),
-                color: Colors.greenAccent,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ExpenseTypeBreakdownScreen(
-                        type: ExpenseType.saving,
-                        monthKey: monthKey,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ExpenseTypeBreakdownScreen(
+                          type: ExpenseType.saving,
+                          monthKey: monthKey,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
 
               _buildDivider(),
 
-              HistoryStatItem(
-                icon: Icons.auto_awesome_outlined,
-                label: "Luxury",
-                value: "₹${monthStats.luxury.toStringAsFixed(0)}",
-                extraWidget: HistoryQuickStatCard(
-                  icon: Icons.trending_up,
-                  label: 'Avg = ',
-                  value: (monthStats.luxury / totalDays).toStringAsFixed(0),
+              LongPressMessage(
+                message: monthStats.luxury.toStringAsFixed(0),
+                child: HistoryStatItem(
+                  icon: Icons.auto_awesome_outlined,
+                  label: "Luxury",
+                  value: CompactNumberFormatter.format(monthStats.luxury),
+                  extraWidget: HistoryQuickStatCard(
+                    icon: Icons.trending_up,
+                    label: 'Avg = ',
+                    value: (monthStats.luxury / totalDays).toStringAsFixed(0),
+                    color: Colors.pinkAccent,
+                  ),
                   color: Colors.pinkAccent,
-                ),
-                color: Colors.pinkAccent,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ExpenseTypeBreakdownScreen(
-                        type: ExpenseType.luxury,
-                        monthKey: monthKey,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ExpenseTypeBreakdownScreen(
+                          type: ExpenseType.luxury,
+                          monthKey: monthKey,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
 
               _buildDivider(),
 
-              HistoryStatItem(
-                icon: Icons.shopping_cart_outlined,
-                label: "Needed",
-                value: "₹${monthStats.needed.toStringAsFixed(0)}",
-                extraWidget: HistoryQuickStatCard(
-                  icon: Icons.trending_up,
-                  label: 'Avg = ',
-                  value: (monthStats.needed / totalDays).toStringAsFixed(0),
+              LongPressMessage(
+                message: monthStats.needed.toStringAsFixed(0),
+                child: HistoryStatItem(
+                  icon: Icons.shopping_cart_outlined,
+                  label: "Needed",
+                  value: CompactNumberFormatter.format(monthStats.needed),
+                  extraWidget: HistoryQuickStatCard(
+                    icon: Icons.trending_up,
+                    label: 'Avg = ',
+                    value: (monthStats.needed / totalDays).toStringAsFixed(0),
+                    color: Colors.orangeAccent,
+                  ),
                   color: Colors.orangeAccent,
-                ),
-                color: Colors.orangeAccent,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ExpenseTypeBreakdownScreen(
-                        type: ExpenseType.needed,
-                        monthKey: monthKey,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ExpenseTypeBreakdownScreen(
+                          type: ExpenseType.needed,
+                          monthKey: monthKey,
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ],
           ),

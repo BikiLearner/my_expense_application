@@ -2,6 +2,7 @@ import 'package:expence_app/core/theme/app_color.dart';
 import 'package:expence_app/core/utils/indian_number_formatter.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/billing_cycle_model.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/widgets/credit_card_billing_cycle_card.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/widgets/credit_card_widget.dart';
 import 'package:flutter/material.dart';
@@ -10,8 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/routes/app_routes.dart';
-import '../provider/credit_card_payment_provider.dart';
-
+import '../provider/credit_card_details_provider.dart';
 
 class CreditCardDetailsScreen extends StatelessWidget {
   const CreditCardDetailsScreen({super.key});
@@ -19,9 +19,16 @@ class CreditCardDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final creditCard = context
-        .select<CreditCardDetailsProvider, CreditCardModel>(
-          (provider) => provider.creditCard,
+        .select<CreditCardDetailsProvider, CreditCardModel?>(
+          (provider) => provider.selectedCard,
         );
+
+    if (creditCard == null) {
+      return const Scaffold(
+        backgroundColor: AppColor.creditSurface,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     final palette = AppColor.paletteFor(
       creditCard.bankName + creditCard.cardName,
@@ -42,11 +49,9 @@ class CreditCardDetailsScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: Selector<CreditCardDetailsProvider, BillingCycleModel?>(
+      body: Selector<CreditCardAndBillingProvider, BillingCycleModel?>(
         selector: (_, provider) =>
-            provider.creditCard.creditCardId == creditCard.creditCardId
-            ? provider.currentBillingCycle
-            : null,
+            provider.currentCycleForCard(creditCard.creditCardId),
         builder: (context, currentCycle, _) {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -72,10 +77,10 @@ class CreditCardDetailsScreen extends StatelessWidget {
                         context.push(
                           AppRoutes.billingDetails,
                           extra: (
-                            context.read<CreditCardDetailsProvider>(),
-                            creditCard,
-                            currentCycle,
-                            true, // or false
+                            creditCard: creditCard,
+                            billingCycleId: currentCycle.billingCycleId,
+
+                            detailsProvider: context.read<CreditCardDetailsProvider>(),
                           ),
                         );
                       },
@@ -126,13 +131,16 @@ class _LimitHistoryList extends StatelessWidget {
 
     final rows = <_LimitChange>[];
     for (var i = 0; i < entries.length; i++) {
-      final newLimit =
-      i + 1 < entries.length ? entries[i + 1].value : currentLimit;
-      rows.add(_LimitChange(
-        changedAt: entries[i].key,
-        from: entries[i].value,
-        to: newLimit,
-      ));
+      final newLimit = i + 1 < entries.length
+          ? entries[i + 1].value
+          : currentLimit;
+      rows.add(
+        _LimitChange(
+          changedAt: entries[i].key,
+          from: entries[i].value,
+          to: newLimit,
+        ),
+      );
     }
 
     // Newest first for display
@@ -142,50 +150,52 @@ class _LimitHistoryList extends StatelessWidget {
       children: display
           .map(
             (r) => Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(.04),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white.withOpacity(.08)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                r.to >= r.from
-                    ? Icons.trending_up_rounded
-                    : Icons.trending_down_rounded,
-                color: r.to >= r.from ? Colors.greenAccent : Colors.redAccent,
-                size: 20,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(.04),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white.withOpacity(.08)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '₹${IndianNumberFormatter.format(r.from)}  →  ₹${IndianNumberFormatter.format(r.to)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+              child: Row(
+                children: [
+                  Icon(
+                    r.to >= r.from
+                        ? Icons.trending_up_rounded
+                        : Icons.trending_down_rounded,
+                    color: r.to >= r.from
+                        ? Colors.greenAccent
+                        : Colors.redAccent,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '₹${IndianNumberFormatter.format(r.from)}  →  ₹${IndianNumberFormatter.format(r.to)}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _date(r.changedAt),
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(.5),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _date(r.changedAt),
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(.5),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      )
+            ),
+          )
           .toList(),
     );
   }
@@ -205,6 +215,7 @@ class _LimitChange {
     required this.to,
   });
 }
+
 class _SectionTitle extends StatelessWidget {
   final String title;
 
@@ -223,10 +234,6 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
-
-
-
-
 
 class _EmptyCycleNotice extends StatelessWidget {
   final String message;
@@ -278,8 +285,8 @@ class _BillingCycleHistoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<CreditCardDetailsProvider, List<BillingCycleModel>>(
-      selector: (context, p) => p.billingCyclesPerCreditCard,
+    return Selector<CreditCardAndBillingProvider, List<BillingCycleModel>>(
+      selector: (context, p) => p.cyclesFor(creditCard.creditCardId),
       builder: (context, cycles, _) {
         if (cycles.isEmpty) {
           return const _EmptyCycleNotice(
@@ -299,10 +306,9 @@ class _BillingCycleHistoryList extends StatelessWidget {
                       context.push(
                         AppRoutes.billingDetails,
                         extra: (
-                          context.read<CreditCardDetailsProvider>(),
-                          creditCard,
-                          cycle,
-                          cycle.billingCycleId == currentCycleId,
+                          creditCard: creditCard,
+                          billingCycleId: cycle.billingCycleId,
+                        detailsProvider: context.read<CreditCardDetailsProvider>(),
                         ),
                       );
                     },

@@ -2,9 +2,11 @@ import 'package:expence_app/features/expense/presentation/screens/expense_partic
 import 'package:expence_app/features/expense/presentation/widgets/add_expense_form.dart';
 import 'package:expence_app/shared/providers/category_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/routes/app_routes.dart';
 import '../../../../core/services/audio_player.dart';
 import '../../../../shared/providers/home_navigation_provider.dart';
 import '../../../history/presentation/screens/history_screen.dart';
@@ -36,6 +38,7 @@ class ExpenseScreen extends StatelessWidget {
               onTap: () {
                 context.read<HomeNavigationProvider>().switchToScreen(
                   1,
+                  animate: true
                 ); // jump to Credit Cards
               },
               child: const Icon(
@@ -62,13 +65,9 @@ class ExpenseScreen extends StatelessWidget {
             ),
             tooltip: 'History',
             onPressed: () async {
-              final audioService = AudioPlayerService();
-              // await audioService.play('audio/fahhhhh.mp3', isAsset: true);
+              // final audioService = AudioPlayerService();
               if (context.mounted) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HistoryScreen()),
-                );
+                context.push(AppRoutes.history);
               }
             },
           ),

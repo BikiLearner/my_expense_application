@@ -27,8 +27,9 @@ import 'package:expence_app/shared/providers/home_navigation_provider.dart';
 import 'package:expence_app/shared/providers/year_stat_provider.dart';
 import 'package:get_it/get_it.dart';
 
-import '../../features/creditCardManagement/data/model/billing_cycle_model.dart';
 import '../../features/creditCardManagement/data/model/credit_card.dart';
+import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
+import '../../features/creditCardManagement/presentation/provider/credit_card_details_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_payment_provider.dart';
 import '../../features/history/data/repository/history_repo_impl.dart';
 
@@ -91,14 +92,11 @@ class ServiceLocator {
     sl.registerFactory(() => CreditExpenseProvider(repository: sl()));
     sl.registerFactory(() => YearStatsProvider());
     sl.registerFactory(() => HomeNavigationProvider());
-    sl.registerFactoryParam<
-        CreditCardDetailsProvider,
-        CreditCardModel,
-        void>(
+
+    sl.registerFactory(() => CreditCardAndBillingProvider(creditRepo: sl()));
+
+    sl.registerFactoryParam<CreditCardDetailsProvider, CreditCardModel, void>(
           (creditCard, _) => CreditCardDetailsProvider(
-        repository: sl(),
-        bankRepository: sl(),
-        expenseRepository: sl(),
         creditCard: creditCard,
       ),
     );

@@ -1,3 +1,5 @@
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_expense_provider.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -15,6 +17,8 @@ import '../../features/bank/presentation/screens/bank_form_page.dart';
 import '../../features/bank/presentation/screens/bank_list_page.dart';
 import '../../features/creditCardManagement/data/model/billing_cycle_model.dart';
 import '../../features/creditCardManagement/data/model/credit_card.dart';
+import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
+import '../../features/creditCardManagement/presentation/provider/credit_card_details_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_payment_provider.dart';
 import '../../features/creditCardManagement/presentation/screens/billing_detials_screen.dart';
 import '../../features/creditCardManagement/presentation/screens/credit_card_detials_screen.dart';
@@ -25,6 +29,7 @@ import '../../features/creditCardManagement/presentation/screens/credit_expense_
 import '../../features/creditCardManagement/presentation/screens/credit_payment_screen.dart';
 import '../../features/expense/presentation/screens/expense_particular_day_overView.dart';
 import '../../features/export/presentation/screens/export_data_page.dart';
+import '../../features/history/presentation/provider/history_page_provider.dart';
 import '../../features/history/presentation/screens/history_screen.dart';
 import '../../features/history/presentation/widgets/bank_monthly_break_down_screen.dart';
 import '../../features/history/presentation/widgets/expense_type_breakdown_screen.dart';
@@ -41,14 +46,8 @@ class AppPages {
     initialLocation: AppRoutes.home,
     routes: [
       // Auth
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (_, __) => const AuthWrapper(),
-      ),
-      GoRoute(
-        path: AppRoutes.login,
-        builder: (_, __) => const LoginScreen(),
-      ),
+      GoRoute(path: AppRoutes.home, builder: (_, __) => const AuthWrapper()),
+      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
       GoRoute(
         path: AppRoutes.register,
         builder: (_, __) => const RegisterScreen(),
@@ -63,8 +62,14 @@ class AppPages {
       // History
       GoRoute(
         path: AppRoutes.history,
-        builder: (_, __) => const HistoryScreen(),
+        builder: (context, state) {
+          return ChangeNotifierProvider<HistoryPageProvider>(
+            create: (_) => sl<HistoryPageProvider>(),
+            child: const HistoryScreen(),
+          );
+        },
       ),
+
       GoRoute(
         path: AppRoutes.monthlyExpenseList,
         builder: (_, __) => const MonthlyExpensePageHolidingList(),
@@ -107,10 +112,7 @@ class AppPages {
       ),
 
       // Bank
-      GoRoute(
-        path: AppRoutes.bank,
-        builder: (_, __) => const BankPage(),
-      ),
+      GoRoute(path: AppRoutes.bank, builder: (_, __) => const BankPage()),
       GoRoute(
         path: AppRoutes.bankForm,
         builder: (_, __) => const BankFormPage(),
@@ -143,82 +145,69 @@ class AppPages {
         },
       ),
 
-
       GoRoute(
         path: AppRoutes.creditDetails,
         builder: (context, state) {
-          final (creditCard) =
-          state.extra! as CreditCardModel;
+          final creditCard = state.extra! as CreditCardModel;
 
-          return ChangeNotifierProvider(
-            create: (_) => sl<CreditCardDetailsProvider>(
-              param1: creditCard,
-            ),
+          return ChangeNotifierProxyProvider2<
+            CreditCardAndBillingProvider,
+            CreditExpenseProvider,
+            CreditCardDetailsProvider
+          >(
+            key: ValueKey(creditCard.creditCardId),
+
+            create: (_) => sl<CreditCardDetailsProvider>(param1: creditCard),
+
+            update:
+                (context, billingProvider, expenseProvider, detailsProvider) {
+                  return detailsProvider!..updateSources(
+                    billingProvider: billingProvider,
+                    expenseProvider: expenseProvider,
+                  );
+                },
+
             child: const CreditCardDetailsScreen(),
           );
         },
       ),
 
-      GoRoute(
-        path: AppRoutes.billingDetails,
-        builder: (context, state) {
-          final (
-          provider,
-          creditCard,
-          billingCycle,
-          isCurrentCycle,
-          ) = state.extra! as (
-          CreditCardDetailsProvider,
-          CreditCardModel,
-          BillingCycleModel,
-          bool,
-          );
-
-          return ChangeNotifierProvider.value(
-            value: provider,
-            child: BillingCycleDetailsScreen(
-              creditCard: creditCard,
-              isCurrentCycle: isCurrentCycle,
-            ),
-          );
-        },
-      ),
-
       // payment screen.dart
+      // app_pages.dart
       GoRoute(
         path: AppRoutes.creditPayment,
         builder: (context, state) {
-          final (
-          provider,
-          creditCard,
-          billingCycle,
-          isCurrentCycle,
-          ) = state.extra!
-          as (
-          CreditCardDetailsProvider,
-          CreditCardModel,
-          BillingCycleModel,
-          bool,
-          );
+          final (card, cycle, isCurrent) =
+              state.extra as (CreditCardModel, BillingCycleModel, bool);
 
-          return ChangeNotifierProvider.value(
-            value: provider,
-            child: CreditPaymentScreen(
-              creditCard: creditCard,
-              billingCycle: billingCycle,
-              isCurrentCycle: isCurrentCycle,
+          return ChangeNotifierProvider(
+            create: (_) => CreditCardPaymentProvider(
+              repository: sl(),
+              expenseRepository: sl(),
+              creditCard: card,
+              billingCycleModel: cycle,
             ),
+            child: const CreditPaymentScreen(),
           );
         },
       ),
       GoRoute(
         path: AppRoutes.billingDetails,
         builder: (context, state) {
-          final (creditCard, billingCycle, isCurrentCycle) =
-              state.extra! as (CreditCardModel, BillingCycleModel, bool);
-          return BillingCycleDetailsScreen(
-            creditCard: creditCard,
-            isCurrentCycle: isCurrentCycle,
+          final args =
+              state.extra
+                  as ({
+                    CreditCardModel creditCard,
+                    String billingCycleId,
+                    CreditCardDetailsProvider detailsProvider,
+                  });
+
+          return ChangeNotifierProvider<CreditCardDetailsProvider>.value(
+            value: args.detailsProvider,
+            child: BillingCycleDetailsScreen(
+              creditCard: args.creditCard,
+              billingCycleId: args.billingCycleId,
+            ),
           );
         },
       ),

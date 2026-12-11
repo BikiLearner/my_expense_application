@@ -1,13 +1,14 @@
 import 'package:expence_app/core/constants/date_constant.dart';
+import 'package:expence_app/core/routes/app_routes.dart';
 import 'package:expence_app/core/utils/compact_number_formatter.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_expense_provider.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/screens/credit_card_screen.dart';
 import 'package:expence_app/features/history/presentation/provider/history_page_provider.dart';
 import 'package:expence_app/features/history/presentation/widgets/bank_monthly_break_down_screen.dart';
-import 'package:expence_app/features/history/presentation/widgets/expense_type_breakdown_screen.dart';
 import 'package:expence_app/features/history/presentation/widgets/grandTotalWidgets/year_selector.dart';
-import 'package:expence_app/shared/enums/expense_type.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +18,6 @@ import '../../../../../shared/models/year_stats.dart';
 import '../../../../../shared/providers/home_navigation_provider.dart';
 import '../../../../../shared/widgets/custom_popup_menu.dart';
 import '../../../../bank/presentation/screens/bank_list_page.dart';
-import '../monthly_expense_page.dart';
 import 'history_quick_stat_card.dart';
 import 'history_stat_item.dart';
 import 'month_selector.dart';
@@ -28,27 +28,35 @@ class GrandTotalCreditCardOne extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final providerHistory = context.read<HistoryPageProvider>();
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 420; // recommended breakpoint
 
-    final monthKey =
-        '${providerHistory.selectedYear}-${providerHistory.selectedMonth.toString().padLeft(2, '0')}';
-
-    final label = DateFormat(
-      'MMMM yyyy',
-    ).format(DateTime.parse("$monthKey-01"));
-
-    return Selector<HistoryPageProvider, (YearStats?, MonthStats?, int)>(
+    return Selector<
+      HistoryPageProvider,
+      (YearStats?, MonthStats?, int, String, int)
+    >(
       selector: (_, provider) => (
         provider.creditYearStats,
         provider.creditMonthStats,
-        provider.totalDays,
+        provider.daysInSelectedMonth,
+        provider.selectedYear,
+        provider.selectedMonth,
       ),
       builder: (context, stats, child) {
-        final YearStats? yearStats = stats.$1;
-        final MonthStats? monthStats = stats.$2;
-        final int totalDays = stats.$3;
+        final yearStats = stats.$1;
+        final monthStats = stats.$2;
+        final totalDays = stats.$3;
+        final selectedYear = stats.$4;
+        final selectedMonth = stats.$5;
+
+        final historyProvider = context.read<HistoryPageProvider>();
+
+        final monthKey =
+            '$selectedYear-${selectedMonth.toString().padLeft(2, '0')}';
+
+        final label = DateFormat(
+          'MMMM yyyy',
+        ).format(DateTime(int.parse(selectedYear), selectedMonth));
 
         return Container(
           width: double.infinity,
@@ -89,20 +97,18 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             YearSelector(
-                              selectedYear: int.parse(
-                                providerHistory.selectedYear,
-                              ),
+                              selectedYear: int.parse(selectedYear),
                               onYearSelected: (int newYear) {
-                                providerHistory.setYear(newYear.toString());
-                                providerHistory.refresh();
+                                historyProvider.setYear(newYear.toString());
+                                historyProvider.refresh();
                               },
                             ),
                             const SizedBox(height: 8),
                             MonthSelector(
-                              selectedMonth: providerHistory.selectedMonth,
+                              selectedMonth: selectedMonth,
                               onMonthSelected: (int newMonth) {
-                                providerHistory.setMonth(newMonth);
-                                providerHistory.refresh();
+                                historyProvider.setMonth(newMonth);
+                                historyProvider.refresh();
                               },
                             ),
                           ],
@@ -111,20 +117,18 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             YearSelector(
-                              selectedYear: int.parse(
-                                providerHistory.selectedYear,
-                              ),
+                              selectedYear: int.parse(selectedYear),
                               onYearSelected: (int newYear) {
-                                providerHistory.setYear(newYear.toString());
-                                providerHistory.refresh();
+                                historyProvider.setYear(newYear.toString());
+                                historyProvider.refresh();
                               },
                             ),
                             const SizedBox(width: 12),
                             MonthSelector(
-                              selectedMonth: providerHistory.selectedMonth,
+                              selectedMonth: selectedMonth,
                               onMonthSelected: (int newMonth) {
-                                providerHistory.setMonth(newMonth);
-                                providerHistory.refresh();
+                                historyProvider.setMonth(newMonth);
+                                historyProvider.refresh();
                               },
                             ),
                           ],
@@ -158,7 +162,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                       const SizedBox(width: 8),
 
                       GestureDetector(
-                        onTap: providerHistory.refresh,
+                        onTap: historyProvider.refresh,
                         child: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
@@ -206,7 +210,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => BankMonthlyBreakdownScreen(
-                                  year: providerHistory.selectedYear,
+                                  year: selectedYear,
                                 ),
                               ),
                             );
@@ -234,13 +238,14 @@ class GrandTotalCreditCardOne extends StatelessWidget {
               const SizedBox(height: 24),
               if (monthStats == null)
                 NoExpenseForMonth(
-                  month: DateConstants.monthName(providerHistory.selectedMonth),
-                  year: providerHistory.selectedYear,
+                  month: DateConstants.monthName(selectedMonth),
+                  year: selectedYear,
                 )
               else
                 _buildHistoryStats(
                   context: context,
-                  providerHistory: providerHistory,
+                  selectedYear: selectedYear,
+                  selectedMonth: selectedMonth,
                   monthStats: monthStats,
                   yearStats: yearStats!,
                   totalDays: totalDays,
@@ -256,7 +261,8 @@ class GrandTotalCreditCardOne extends StatelessWidget {
 
   Widget _buildHistoryStats({
     required BuildContext context,
-    required HistoryPageProvider providerHistory,
+    required String selectedYear,
+    required int selectedMonth,
     required MonthStats monthStats,
     required YearStats yearStats,
     required int totalDays,
@@ -271,7 +277,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  "${DateConstants.monthName(providerHistory.selectedMonth)} • Expense",
+                  "${DateConstants.monthName(selectedMonth)} • Expense",
                   style: TextStyle(
                     color: AppColor.creditLight.withOpacity(0.7),
                     fontSize: 14,
@@ -285,13 +291,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
 
             InkWell(
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        MonthlyExpensePage(label: label, monthKey: monthKey),
-                  ),
-                );
+                context.push(AppRoutes.creditCards);
               },
               child: ShaderMask(
                 shaderCallback: (bounds) => const LinearGradient(
@@ -312,7 +312,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
             const SizedBox(height: 6),
 
             Text(
-              "${providerHistory.selectedYear} expenses : "
+              "$selectedYear expenses : "
               "₹${yearStats.grandTotal.toStringAsFixed(0)}",
               style: const TextStyle(
                 color: AppColor.creditAccent,
@@ -338,11 +338,14 @@ class GrandTotalCreditCardOne extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              Selector<CreditExpenseProvider, double>(
-                selector: (_, p) => p.totalCreditLimit,
-                builder: (context, limit, _) {
-                  final spent = yearStats.grandTotal;
-                  final percent = limit > 0 ? (spent / limit * 100) : 0.0;
+              Selector<CreditCardAndBillingProvider, (double, double)>(
+                selector: (_, p) =>
+                    (p.totalCreditLimit, p.totalAvailableCredit),
+                builder: (context, creditData, _) {
+                  final limit = creditData.$1;
+                  final available = creditData.$2;
+                  final outstanding = (limit - available).clamp(0.0, limit);
+                  final percent = limit > 0 ? (outstanding / limit * 100) : 0.0;
 
                   // Warn as usage gets closer to the limit
                   final color = percent >= 80
@@ -363,7 +366,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
 
               _buildDivider(),
 
-              Selector<CreditExpenseProvider, double>(
+              Selector<CreditCardAndBillingProvider, double>(
                 selector: (_, provider) => provider.totalAvailableCredit,
                 builder: (_, available, __) {
                   return HistoryStatItem(
@@ -372,12 +375,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                     value: "₹${CompactNumberFormatter.format(available)}",
                     color: AppColor.creditPaid,
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CreditCardScreen(),
-                        ),
-                      );
+                      context.push(AppRoutes.creditCards);
                     },
                   );
                 },
@@ -385,7 +383,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
 
               _buildDivider(),
 
-              Selector<CreditExpenseProvider, int>(
+              Selector<CreditCardAndBillingProvider, int>(
                 selector: (_, provider) => provider.cardsUsedCount,
                 builder: (_, cardUsed, __) {
                   return HistoryStatItem(
@@ -394,12 +392,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                     value: "$cardUsed",
                     color: AppColor.creditLimit,
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CreditCardScreen(),
-                        ),
-                      );
+                      context.push(AppRoutes.creditCards);
                     },
                   );
                 },
@@ -411,12 +404,9 @@ class GrandTotalCreditCardOne extends StatelessWidget {
         const SizedBox(height: 20),
 
         // ================= EXPENSE TYPES =================
-        Selector<HistoryPageProvider, (double?, double?, double)>(
-          selector: (_, provider) => (
-            provider.creditNeededPercent,
-            provider.creditLuxuryPercent,
-            provider.creditSavingPercent,
-          ),
+        Selector<HistoryPageProvider, (double?, double?)>(
+          selector: (_, provider) =>
+              (provider.creditNeededPercent, provider.creditLuxuryPercent),
           builder: (context, stats, child) {
             final double creditNeededPercentage = stats.$1 ?? 0;
             final double creditLuxuryPercent = stats.$2 ?? 0;
@@ -433,7 +423,8 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                   HistoryStatItem(
                     icon: Icons.auto_awesome_outlined,
                     label: "Luxury",
-                    value: "₹${CompactNumberFormatter.format(monthStats.luxury)}",
+                    value:
+                        "₹${CompactNumberFormatter.format(monthStats.luxury)}",
                     extraWidget: HistoryQuickStatCard(
                       icon: Icons.trending_up,
                       label: 'Avg = ',
@@ -442,15 +433,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                     ),
                     color: AppColor.creditDue,
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ExpenseTypeBreakdownScreen(
-                            type: ExpenseType.luxury,
-                            monthKey: monthKey,
-                          ),
-                        ),
-                      );
+                      context.push(AppRoutes.creditCards);
                     },
                   ),
 
@@ -459,7 +442,8 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                   HistoryStatItem(
                     icon: Icons.shopping_cart_outlined,
                     label: "Needed",
-                    value: "₹${CompactNumberFormatter.format(monthStats.needed)}",
+                    value:
+                        "₹${CompactNumberFormatter.format(monthStats.needed)}",
                     extraWidget: HistoryQuickStatCard(
                       icon: Icons.trending_up,
                       label: 'Avg = ',
@@ -468,15 +452,7 @@ class GrandTotalCreditCardOne extends StatelessWidget {
                     ),
                     color: AppColor.creditEMI,
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ExpenseTypeBreakdownScreen(
-                            type: ExpenseType.needed,
-                            monthKey: monthKey,
-                          ),
-                        ),
-                      );
+                      context.push(AppRoutes.creditCards);
                     },
                   ),
                 ],

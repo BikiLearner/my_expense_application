@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expence_app/shared/dialogs/app_loader_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,14 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/utils/indian_number_formatter.dart';
 import '../../data/model/bank_model.dart';
-import '../../data/model/bank_month_entry_model.dart';
 import '../../data/model/bank_month_model.dart';
 import '../provider/bank_provider.dart';
 import '../widgets/bank_details_navigation_card.dart';
 import '../widgets/bank_info_chip.dart';
 import '../widgets/bank_month_card.dart';
 import '../widgets/bank_transfer_dialog.dart';
-import '../widgets/edit_bank_month_dialog.dart';
 import 'bank_analysis_screen.dart';
 
 class BankAccountDetailScreen extends StatefulWidget {
@@ -22,7 +19,8 @@ class BankAccountDetailScreen extends StatefulWidget {
   const BankAccountDetailScreen({super.key, required this.bank});
 
   @override
-  State<BankAccountDetailScreen> createState() => _BankAccountDetailScreenState();
+  State<BankAccountDetailScreen> createState() =>
+      _BankAccountDetailScreenState();
 }
 
 class _BankAccountDetailScreenState extends State<BankAccountDetailScreen> {
@@ -301,7 +299,6 @@ class _BankAccountDetailScreenState extends State<BankAccountDetailScreen> {
     );
   }
 
-
   Future<void> showBankTransferDialog(
     BuildContext context,
     BankModel currentBank,
@@ -313,8 +310,6 @@ class _BankAccountDetailScreenState extends State<BankAccountDetailScreen> {
     );
   }
 }
-
-
 
 // 🗓️ Month Card with Expandable Entries
 

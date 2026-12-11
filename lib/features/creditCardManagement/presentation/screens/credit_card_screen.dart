@@ -1,7 +1,7 @@
 import 'package:expence_app/core/theme/app_color.dart';
 import 'package:expence_app/core/utils/compact_number_formatter.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
-import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_expense_provider.dart';
+import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/screens/credit_card_from_page.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/widgets/credit_card_widget.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +64,7 @@ class CreditCardScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: Selector<CreditExpenseProvider, _BankListState>(
+      body: Selector<CreditCardAndBillingProvider, _BankListState>(
         selector: (_, provider) =>
             _BankListState(provider.isLoading, provider.creditCards),
         builder: (context, state, _) {
@@ -233,9 +233,12 @@ class CreditCardScreen extends StatelessWidget {
               final palette = AppColor.paletteFor(
                 card.bankName + card.cardName,
               );
-              return Selector<CreditExpenseProvider, double?>(
+              return Selector<CreditCardAndBillingProvider, double?>(
                 selector: (_, provider) =>
-                    provider.getCycleAmountById(card.creditCardId),
+                    provider
+                        .currentCycleForCard(card.creditCardId)
+                        ?.totalAmount ??
+                    0.0,
                 builder: (context, currentUsage, child) {
                   return CreditCardWidget(
                     creditCard: card,

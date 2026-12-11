@@ -6,6 +6,7 @@ import 'package:expence_app/features/export/presentation/provider/export_provide
 import 'package:expence_app/features/history/presentation/provider/all_expense_provider.dart';
 import 'package:expence_app/features/history/presentation/provider/history_page_provider.dart';
 import 'package:expence_app/features/history/presentation/provider/month_expense_provider.dart';
+import 'package:expence_app/shared/backend_parts/datasources/app_preferences.dart';
 import 'package:expence_app/shared/providers/category_provider.dart';
 import 'package:expence_app/shared/providers/home_navigation_provider.dart';
 import 'package:expence_app/shared/providers/year_stat_provider.dart';
@@ -20,6 +21,7 @@ import 'core/services/billing_cycle_maintenance_service.dart';
 import 'core/services/service_loader_getIt.dart';
 import 'core/services/session_maganger.dart';
 import 'features/auth/presentation/provider/auth_provider.dart';
+import 'features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'features/expense/presentation/provider/expence_provider.dart';
 import 'features/setting/provider/setting_provider.dart';
 import 'firebase_options.dart';
@@ -28,6 +30,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await SessionManager.instance.initialize();
+
+  await AppPreferences.instance.init();
+
   if (!kIsWeb) {
     await Workmanager().initialize(callbackDispatcher);
   }
@@ -50,10 +55,21 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => sl<AuthProvider>()),
         ChangeNotifierProvider(create: (_) => sl<ExpenseProvider>()),
         ChangeNotifierProvider(create: (_) => sl<CategoryProvider>()),
-        ChangeNotifierProvider(lazy: false, create: (_) => sl<BankProvider>()),
-        ChangeNotifierProvider(create: (_) => sl<CreditExpenseProvider>()),
+        ChangeNotifierProvider(create: (_) => sl<BankProvider>()),
+
+        ChangeNotifierProvider(create: (_) => sl<CreditCardAndBillingProvider>()),
+
+        ChangeNotifierProxyProvider<
+            CreditCardAndBillingProvider,
+            CreditExpenseProvider>(
+          create: (_) => sl<CreditExpenseProvider>(),
+          update: (_, billingProvider, expenseProvider) {
+            return expenseProvider!
+              ..updateBillingProvider(billingProvider);
+          },
+        ),
         ChangeNotifierProvider(create: (_) => sl<HomeNavigationProvider>()),
-        ChangeNotifierProvider(create: (_) => sl<HistoryPageProvider>()),
+
 
         //Not global
         ChangeNotifierProvider(create: (_) => sl<ExportProvider>()),
