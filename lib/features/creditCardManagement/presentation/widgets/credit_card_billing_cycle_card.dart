@@ -1,5 +1,6 @@
 import 'package:expence_app/core/constants/date_constant.dart';
 import 'package:expence_app/core/utils/compact_number_formatter.dart';
+import 'package:expence_app/core/widgets/long_press_message.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/billing_cycle_model.dart';
 import 'package:flutter/material.dart';
 
@@ -168,13 +169,16 @@ class CreditCardBillingCycleCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  '₹${CompactNumberFormatter.format(billingCycle.totalAmount)}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
+                child: LongPressMessage(
+                  message: billingCycle.totalAmount.toStringAsFixed(2),
+                  child: Text(
+                    '₹${CompactNumberFormatter.format(billingCycle.totalAmount)}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
                   ),
                 ),
               ),

@@ -26,6 +26,7 @@ import 'package:expence_app/shared/enums/expense_type.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/enums/expense_metadata_type.dart';
 import '../../../../shared/models/month_stats.dart';
 import '../../../../shared/models/year_stats.dart';
 import '../../../creditCardManagement/data/model/billing_cycle_model.dart';
@@ -652,7 +653,7 @@ class ExpenseFirestoreDatasource {
         transactionTypeId: payment.bankId,
         createdAt: payment.createdAt,
         metadata: {
-          'type': 'credit_card_payment',
+          'type': ExpenseMetadataType.creditCardPayment.value,
 
           // Payment
           'paymentId': billingCycle.billingCycleId,

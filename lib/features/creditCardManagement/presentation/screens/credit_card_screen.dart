@@ -1,5 +1,6 @@
 import 'package:expence_app/core/theme/app_color.dart';
 import 'package:expence_app/core/utils/compact_number_formatter.dart';
+import 'package:expence_app/core/widgets/long_press_message.dart';
 import 'package:expence_app/features/creditCardManagement/data/model/credit_card.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'package:expence_app/features/creditCardManagement/presentation/screens/credit_card_from_page.dart';
@@ -167,10 +168,13 @@ class CreditCardScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildCreditInfo(
-                    icon: Icons.account_balance_wallet_rounded,
-                    label: 'TOTAL CREDIT LIMIT',
-                    amount: totalCreditLimit,
+                  LongPressMessage(
+                    message: totalCreditLimit.toStringAsFixed(2),
+                    child: _buildCreditInfo(
+                      icon: Icons.account_balance_wallet_rounded,
+                      label: 'TOTAL CREDIT LIMIT',
+                      amount: totalCreditLimit,
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -201,10 +205,13 @@ class CreditCardScreen extends StatelessWidget {
               Selector<CreditCardAndBillingProvider, double?>(
                 selector: (_, provider) => provider.totalOutstanding ?? 0.0,
                 builder: (context, currentUsage, child) {
-                  return _buildCreditInfo(
-                    icon: Icons.credit_card_rounded,
-                    label: 'TOTAL CREDIT USED',
-                    amount: currentUsage ?? 0.0,
+                  return LongPressMessage(
+                    message: (currentUsage ?? 0.0).toStringAsFixed(2),
+                    child: _buildCreditInfo(
+                      icon: Icons.credit_card_rounded,
+                      label: 'TOTAL CREDIT USED',
+                      amount: currentUsage ?? 0.0,
+                    ),
                   );
                 },
               ),

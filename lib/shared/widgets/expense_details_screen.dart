@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:expence_app/shared/enums/expense_type.dart';
 import 'package:expence_app/features/bank/presentation/provider/bank_provider.dart';
@@ -6,8 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_color.dart';
 import '../../features/creditCardManagement/data/model/credit_card_expense_item_model.dart';
+import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import '../../features/expense/data/model/expense_items.dart';
-
+import 'metadata_action.dart';
 class ExpenseDetailsScreen extends StatelessWidget {
   final ExpenseItem? expense;
   final CreditExpenseItem? creditExpense;
@@ -24,272 +24,173 @@ class ExpenseDetailsScreen extends StatelessWidget {
   })  : creditExpense = item,
         expense = null;
 
-
-  Map<String, dynamic>? get metadata {
-    if (expense != null) {
-      return expense!.metadata;
-    }
-
-    return null;
-  }
+  Map<String, dynamic>? get metadata => expense?.metadata;
   bool get isCreditExpense => creditExpense != null;
+  String get title => creditExpense?.title ?? expense!.title;
+  double get amount => creditExpense?.amount ?? expense!.amount;
+  String get description => creditExpense?.description ?? expense!.description;
+  ExpenseType get type => creditExpense?.type ?? expense!.type;
+  DateTime get createdAt => creditExpense?.createdAt ?? expense!.createdAt;
+  DateTime get expenseDate =>
+      creditExpense?.purchaseDate ?? DateTime.parse(expense!.dateId);
 
-  String get title =>
-      isCreditExpense ? creditExpense!.title : expense!.title;
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
 
-  double get amount =>
-      isCreditExpense ? creditExpense!.amount : expense!.amount;
+  String formatDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
 
-  String get description => isCreditExpense
-      ? creditExpense!.description
-      : expense!.description;
-
-  ExpenseType get type =>
-      isCreditExpense ? creditExpense!.type : expense!.type;
-
-  DateTime get createdAt =>
-      isCreditExpense ? creditExpense!.createdAt : expense!.createdAt;
-
-  DateTime get expenseDate => isCreditExpense
-      ? creditExpense!.purchaseDate
-      : DateTime.parse(expense!.dateId);
-
-  String formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')} '
-        '${_month(date.month)} ${date.year}';
+  String formatTime(DateTime d) {
+    final hour = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    final minute = d.minute.toString().padLeft(2, '0');
+    return '$hour:$minute ${d.hour >= 12 ? 'PM' : 'AM'}';
   }
 
-  String formatTime(DateTime date) {
-    final hour = date.hour % 12 == 0 ? 12 : date.hour % 12;
-    final minute = date.minute.toString().padLeft(2, '0');
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-
-    return '$hour:$minute $period';
-  }
-
-  String _month(int month) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-
-    return months[month - 1];
-  }
-
+  /// Indian digit grouping: ₹1,23,456.00
   String formatAmount(double value) {
-    return '₹${value.toStringAsFixed(2)}';
+    final parts = value.abs().toStringAsFixed(2).split('.');
+    var whole = parts[0];
+    if (whole.length > 3) {
+      final head = whole.substring(0, whole.length - 3).replaceAllMapped(
+          RegExp(r'(\d)(?=(\d\d)+$)'), (m) => '${m[1]},');
+      whole = '$head,${whole.substring(whole.length - 3)}';
+    }
+    return '${value < 0 ? '-' : ''}₹$whole.${parts[1]}';
   }
 
-  String _capitalize(String value) {
-    if (value.isEmpty) return value;
-    return value[0].toUpperCase() + value.substring(1);
-  }
+  String _words(String key) => key
+      .replaceAllMapped(RegExp(r'([A-Z])'), (m) => ' ${m[0]}')
+      .replaceAll('_', ' ')
+      .split(' ')
+      .where((w) => w.isNotEmpty)
+      .map((w) => '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
 
   @override
   Widget build(BuildContext context) {
-    final accent = type.color;
-
     return Scaffold(
       backgroundColor: AppColor.surfaceDeep,
       appBar: AppBar(
         backgroundColor: AppColor.surfaceDeep,
         surfaceTintColor: Colors.transparent,
-        elevation: 0,
+        centerTitle: true,
+        iconTheme: const IconThemeData(color: AppColor.textPrimary),
         title: const Text(
-          'Transaction Details',
+          'Transaction details',
           style: TextStyle(
             color: AppColor.textPrimary,
-            fontSize: 18,
+            fontSize: 17,
             fontWeight: FontWeight.w600,
           ),
         ),
-        centerTitle: true,
-        iconTheme: const IconThemeData(
-          color: AppColor.textPrimary,
-        ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
           children: [
-            _amountHeader(accent),
-
-            const SizedBox(height: 26),
-
-            _sectionTitle('Transaction information'),
-
-            const SizedBox(height: 12),
-
-            _infoCard([
-              _infoRow(
-                Icons.receipt_long_outlined,
-                'Transaction name',
-                title,
-              ),
-              _infoRow(
-                Icons.category_outlined,
-                'Category',
-                _capitalize(type.name),
-                valueColor: accent,
-              ),
-              _infoRow(
-                Icons.calendar_month_outlined,
-                isCreditExpense ? 'Purchase date' : 'Expense date',
-                formatDate(expenseDate),
-              ),
-              _infoRow(
-                Icons.access_time,
-                'Created on',
-                '${formatDate(createdAt)} · ${formatTime(createdAt)}',
-                isLast: true,
-              ),
-            ]),
-
-            const SizedBox(height: 22),
-
-            _sectionTitle(
-              isCreditExpense
-                  ? 'Credit card information'
-                  : 'Payment information',
-            ),
-
-            const SizedBox(height: 12),
-
-            if (isCreditExpense)
-              _creditInformation()
-            else
-              _normalInformation(context),
-
-            if (metadata != null && metadata!.isNotEmpty) ...[
-              const SizedBox(height: 22),
-              _sectionTitle('Additional details'),
-              const SizedBox(height: 12),
-              _metadataSection(),
+            _receipt(),
+            _heading(isCreditExpense ? 'Card payment' : 'Payment'),
+            _card(_paymentRows(context)),
+            if (metadata?.isNotEmpty ?? false) ...[
+              _heading('Additional details'),
+              _card(_metadataRows(context)),
             ],
-
             if (description.trim().isNotEmpty) ...[
-              const SizedBox(height: 22),
-              _sectionTitle('Description'),
-              const SizedBox(height: 12),
-              _descriptionCard(),
+              _heading('Note'),
+              _card([
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      description,
+                      style: const TextStyle(
+                        color: AppColor.textSecondary,
+                        fontSize: 14,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
             ],
+            const SizedBox(height: 20),
+            Text(
+              'Added on ${formatDate(createdAt)} at ${formatTime(createdAt)}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColor.textGrey, fontSize: 12),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // --------------------------------------------------
-  // AMOUNT HEADER
-  // --------------------------------------------------
+  // Receipt-style header: the one bold element on the screen.
+  Widget _receipt() {
+    final accent = type.color;
 
-  Widget _amountHeader(Color accent) {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF202630),
-            Color(0xFF141820),
-            Color(0xFF101318),
+            Color.alphaBlend(
+                accent.withValues(alpha: 0.22), AppColor.surfaceSlate),
+            AppColor.surfaceSlate,
           ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
         ),
       ),
       child: Column(
         children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(
-              type.icon,
-              color: accent,
-              size: 28,
-            ),
+          const SizedBox(height: 26),
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: accent,
+            child: Icon(type.icon, color: AppColor.surfaceDeep, size: 28),
           ),
-
-          const SizedBox(height: 16),
-
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColor.textPrimary,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            'TOTAL AMOUNT',
-            style: TextStyle(
-              color: AppColor.textGrey.withValues(alpha: 0.9),
-              fontSize: 10,
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            formatAmount(amount),
-            style: const TextStyle(
-              color: AppColor.textPrimary,
-              fontSize: 32,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.8,
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 13,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: accent.withValues(alpha: 0.25),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColor.textSecondary,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
               ),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 16),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                formatAmount(amount),
+                style: const TextStyle(
+                  color: AppColor.textPrimary,
+                  fontSize: 40,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+          ),
+          _tearLine(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  isCreditExpense
-                      ? Icons.credit_card
-                      : Icons.account_balance_wallet_outlined,
-                  size: 14,
-                  color: accent,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  isCreditExpense
-                      ? 'Credit Card Expense'
-                      : 'Regular Expense',
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                _stat('Category', _words(type.name), accent),
+                _stat(isCreditExpense ? 'Purchased' : 'Spent on',
+                    formatDate(expenseDate), AppColor.textPrimary),
               ],
             ),
           ),
@@ -298,225 +199,181 @@ class ExpenseDetailsScreen extends StatelessWidget {
     );
   }
 
-  // --------------------------------------------------
-  // SECTION TITLE
-  // --------------------------------------------------
-
-  Widget _sectionTitle(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: AppColor.textLight,
-        fontSize: 15,
-        fontWeight: FontWeight.w700,
-      ),
+  Widget _tearLine() {
+    const notch = CircleAvatar(
+      radius: 10,
+      backgroundColor: AppColor.surfaceDeep,
     );
-  }
 
-  // --------------------------------------------------
-  // INFORMATION CARD
-  // --------------------------------------------------
-
-  Widget _infoCard(List<Widget> children) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 15,
-        vertical: 5,
-      ),
-      decoration: BoxDecoration(
-        color: AppColor.surfaceSlate,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: AppColor.creditBorder,
+    return Row(
+      children: [
+        Transform.translate(offset: const Offset(-10, 0), child: notch),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (_, box) => Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(
+                (box.maxWidth / 11).floor(),
+                    (_) => Container(
+                  width: 6,
+                  height: 1,
+                  color: Colors.white.withValues(alpha: 0.18),
+                ),
+              ),
+            ),
+          ),
         ),
-      ),
-      child: Column(children: children),
+        Transform.translate(offset: const Offset(10, 0), child: notch),
+      ],
     );
   }
 
-  // --------------------------------------------------
-  // INFORMATION ROW
-  // --------------------------------------------------
-
-  Widget _infoRow(
-      IconData icon,
-      String label,
-      String value, {
-        Color? valueColor,
-        bool isLast = false,
-      }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 15),
+  Widget _stat(String label, String value, Color color) {
+    return Expanded(
       child: Column(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColor.surfaceDark,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: AppColor.textGrey,
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(
-                    color: AppColor.textGrey,
-                    fontSize: 13,
-                  ),
-                ),
-              ),
-
-              const SizedBox(width: 12),
-
-              Flexible(
-                child: Text(
-                  value,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: valueColor ?? AppColor.textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+          Text(label,
+              style: const TextStyle(color: AppColor.textGrey, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                color: color, fontSize: 14, fontWeight: FontWeight.w700),
           ),
-
-          if (!isLast) ...[
-            const SizedBox(height: 14),
-            Divider(
-              height: 1,
-              color: Colors.white.withValues(alpha: 0.06),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  // --------------------------------------------------
-  // CREDIT EXPENSE INFORMATION
-  // --------------------------------------------------
-
-  Widget _creditInformation() {
-    final item = creditExpense!;
-
-    return _infoCard([
-      _infoRow(
-        Icons.credit_card_outlined,
-        'Transaction amount',
-        formatAmount(item.amount),
+  Widget _heading(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 24, 4, 10),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppColor.textLight,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
       ),
-      _infoRow(
-        Icons.people_outline,
-        'Split count',
-        item.split > 0 ? '${item.split} people' : 'No split',
-      ),
-      _infoRow(
-        Icons.person_outline,
-        'Your share',
-        formatAmount(item.personalAmount),
-        valueColor: AppColor.primary,
-        isLast: true,
-      ),
-    ]);
-  }
+    ),
+  );
 
-  // --------------------------------------------------
-  // NORMAL EXPENSE INFORMATION
-  // --------------------------------------------------
+  // Material (not Container) so the tap ripple is visible.
+  Widget _card(List<Widget> rows) => Material(
+    color: AppColor.surfaceSlate,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: const BorderSide(color: AppColor.creditBorder),
+    ),
+    child: Column(children: rows),
+  );
 
-  Widget _normalInformation(BuildContext context) {
-    final item = expense!;
-
-    final paymentMethod = context
-        .read<BankProvider>()
-        .getTransactionBankName(item.transactionType);
-
-    return _infoCard([
-      _infoRow(
-        Icons.account_balance_wallet_outlined,
-        'Payment method',
-        paymentMethod,
-        valueColor: AppColor.primary,
-      ),
-      _infoRow(
-        Icons.calendar_today_outlined,
-        'Date ID',
-        item.dateId,
-        isLast: true,
-      ),
-    ]);
-  }
-
-  // --------------------------------------------------
-  // DESCRIPTION
-  // --------------------------------------------------
-
-  Widget _descriptionCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: AppColor.surfaceSlate,
-        borderRadius: BorderRadius.circular(17),
-        border: Border.all(
-          color: AppColor.creditBorder,
-        ),
-      ),
-      child: Text(
-        description,
-        style: const TextStyle(
-          color: AppColor.textSecondary,
-          fontSize: 13,
-          height: 1.6,
+  Widget _row(
+      IconData icon,
+      String label,
+      String value, {
+        Color? valueColor,
+        VoidCallback? onTap,
+      }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: AppColor.textGrey),
+            const SizedBox(width: 12),
+            Text(label,
+                style:
+                const TextStyle(color: AppColor.textGrey, fontSize: 13)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: valueColor ?? AppColor.textPrimary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right,
+                  size: 20, color: AppColor.primary),
+            ],
+          ],
         ),
       ),
     );
   }
 
-  Widget _metadataSection() {
-    final data = metadata;
+  List<Widget> _paymentRows(BuildContext context) {
+    final credit = creditExpense;
 
-    if (data == null || data.isEmpty) {
-      return const SizedBox.shrink();
+    if (credit != null) {
+      return [
+        _row(
+          Icons.people_outline,
+          'Split',
+          credit.split > 0 ? '${credit.split} people' : 'Not split',
+        ),
+        _row(
+          Icons.person_outline,
+          'Your share',
+          formatAmount(credit.personalAmount),
+          valueColor: AppColor.primary,
+        ),
+      ];
     }
 
-    return _infoCard(
-      data.entries.map((entry) {
-        return _infoRow(
-          Icons.info_outline,
-          _formatMetadataKey(entry.key),
-          entry.value?.toString() ?? '-',
-        );
-      }).toList(),
-    );
+    return [
+      _row(
+        Icons.account_balance_wallet_outlined,
+        'Paid with',
+        context
+            .read<BankProvider>()
+            .getTransactionBankName(expense!.transactionType),
+        valueColor: AppColor.primary,
+      ),
+    ];
   }
 
-  String _formatMetadataKey(String key) {
-    return key
-        .replaceAllMapped(
-      RegExp(r'([A-Z])'),
-          (match) => ' ${match.group(0)}',
-    )
-        .replaceAll('_', ' ')
-        .trim()
-        .split(' ')
-        .map((word) =>
-    word.isEmpty ? word : '${word[0].toUpperCase()}${word.substring(1)}')
-        .join(' ');
+  List<Widget> _metadataRows(BuildContext context) {
+    final data = metadata!;
+    final cards = context.watch<CreditCardAndBillingProvider>().creditCards;
+
+    // 'type' only decides where a tap goes, so it isn't shown
+    // unless it is the only thing there.
+    final entries = data.entries
+        .where((e) => e.key != 'type' || data.length == 1)
+        .toList();
+
+    return entries.map((entry) {
+      var label = _words(entry.key);
+      var value = entry.value?.toString() ?? '-';
+      var icon = Icons.info_outline;
+
+      if (entry.key == 'cardId') {
+        final matches = cards.where((c) => c.creditCardId == value);
+        label = 'Credit card';
+        value = matches.isEmpty ? 'Unknown card' : matches.first.cardName;
+        icon = Icons.credit_card;
+      }
+
+      return _row(
+        icon,
+        label,
+        value,
+        onTap: () => MetadataActions.open(
+          context,
+          MetadataTap(data: data, key: entry.key, label: label, value: value),
+        ),
+      );
+    }).toList();
   }
 }

@@ -196,19 +196,62 @@ class AppPages {
           );
         },
       ),
+      // GoRoute(
+      //   path: AppRoutes.billingDetails,
+      //   builder: (context, state) {
+      //     final args =
+      //         state.extra
+      //             as ({
+      //               CreditCardModel creditCard,
+      //               String billingCycleId,
+      //               CreditCardDetailsProvider detailsProvider,
+      //             });
+      //
+      //     return ChangeNotifierProvider<CreditCardDetailsProvider>.value(
+      //       value: args.detailsProvider,
+      //       child: BillingCycleDetailsScreen(
+      //         creditCard: args.creditCard,
+      //         billingCycleId: args.billingCycleId,
+      //       ),
+      //     );
+      //   },
+      // ),
+
       GoRoute(
         path: AppRoutes.billingDetails,
         builder: (context, state) {
-          final args =
-              state.extra
-                  as ({
-                    CreditCardModel creditCard,
-                    String billingCycleId,
-                    CreditCardDetailsProvider detailsProvider,
-                  });
+          final args = state.extra as ({
+          CreditCardModel creditCard,
+          String billingCycleId,
+          CreditCardDetailsProvider? detailsProvider,
+          });
 
-          return ChangeNotifierProvider<CreditCardDetailsProvider>.value(
-            value: args.detailsProvider,
+          final existingProvider = args.detailsProvider;
+
+          if (existingProvider != null) {
+            return ChangeNotifierProvider<CreditCardDetailsProvider>.value(
+              value: existingProvider,
+              child: BillingCycleDetailsScreen(
+                creditCard: args.creditCard,
+                billingCycleId: args.billingCycleId,
+              ),
+            );
+          }
+
+          return ChangeNotifierProxyProvider2<
+              CreditCardAndBillingProvider,
+              CreditExpenseProvider,
+              CreditCardDetailsProvider>(
+            create: (_) => sl<CreditCardDetailsProvider>(
+              param1: args.creditCard,
+            ),
+            update: (context, billingProvider, expenseProvider, detailsProvider) {
+              return detailsProvider!
+                ..updateSources(
+                  billingProvider: billingProvider,
+                  expenseProvider: expenseProvider,
+                );
+            },
             child: BillingCycleDetailsScreen(
               creditCard: args.creditCard,
               billingCycleId: args.billingCycleId,

@@ -64,7 +64,14 @@ class CreditExpenseScreen extends StatelessWidget {
                   .read<CreditExpenseProvider>()
                   .selectedCreditCard;
               if (card != null) {
-                context.push(AppRoutes.creditDetails, extra: card);
+                context.push(
+                  AppRoutes.billingDetails,
+                  extra: (
+                  creditCard: card,
+                  billingCycleId: card.currentBillingCycleId,
+                  detailsProvider: null,
+                  ),
+                );
               }
             },
           ),
