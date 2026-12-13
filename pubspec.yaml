@@ -60,6 +60,9 @@ dependencies:
   textify: ^0.5.1
   get_it:
   go_router:
+  sqflite:
+  timezone:
+  flutter_timezone:
 
 
 dev_dependencies:

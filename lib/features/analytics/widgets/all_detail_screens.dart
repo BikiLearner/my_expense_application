@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../provider/analytics_provider.dart';
 
 class SpendingHabitsDetailScreen extends StatelessWidget {
@@ -17,7 +18,10 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Spending Habits', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Spending Habits',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -32,7 +36,8 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
               pct: total > 0 ? p.totalNeeded / total : 0,
               color: const Color(0xFFFF9A3C),
               icon: Icons.check_circle_rounded,
-              description: 'Essential expenses like groceries, rent, transport, bills.',
+              description:
+                  'Essential expenses like groceries, rent, transport, bills.',
               emoji: '🏠',
             ),
             const SizedBox(height: 16),
@@ -42,7 +47,8 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
               pct: total > 0 ? p.totalLuxury / total : 0,
               color: const Color(0xFFFF6B6B),
               icon: Icons.diamond_rounded,
-              description: 'Wants and discretionary spends — dining out, entertainment, shopping.',
+              description:
+                  'Wants and discretionary spends — dining out, entertainment, shopping.',
               emoji: '💎',
             ),
             const SizedBox(height: 16),
@@ -52,7 +58,8 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
               pct: total > 0 ? p.totalSaving / total : 0,
               color: const Color(0xFF51CF66),
               icon: Icons.savings_rounded,
-              description: 'Money set aside, investments, or explicit saving entries.',
+              description:
+                  'Money set aside, investments, or explicit saving entries.',
               emoji: '💰',
             ),
             const SizedBox(height: 24),
@@ -62,7 +69,11 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
             ...p.monthlySavingsRate.keys.map((monthKey) {
               String label = monthKey;
-              try { label = DateFormat('MMM yyyy').format(DateTime.parse('$monthKey-01')); } catch (_) {}
+              try {
+                label = DateFormat(
+                  'MMM yyyy',
+                ).format(DateTime.parse('$monthKey-01'));
+              } catch (_) {}
               final monthTotal = p.monthlyTotals[monthKey] ?? 0;
               final savRate = p.monthlySavingsRate[monthKey] ?? 0;
 
@@ -81,8 +92,20 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                          Text('₹${_fmt(monthTotal)}', style: const TextStyle(color: Color(0xFF64FFDA), fontWeight: FontWeight.bold)),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '₹${_fmt(monthTotal)}',
+                            style: const TextStyle(
+                              color: Color(0xFF64FFDA),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -92,11 +115,23 @@ class SpendingHabitsDetailScreen extends StatelessWidget {
                           height: 8,
                           child: Row(
                             children: [
-                              Expanded(flex: 60, child: Container(color: const Color(0xFFFF9A3C))),
-                              Expanded(flex: 30, child: Container(color: const Color(0xFFFF6B6B))),
+                              Expanded(
+                                flex: 60,
+                                child: Container(
+                                  color: const Color(0xFFFF9A3C),
+                                ),
+                              ),
+                              Expanded(
+                                flex: 30,
+                                child: Container(
+                                  color: const Color(0xFFFF6B6B),
+                                ),
+                              ),
                               Expanded(
                                 flex: (savRate * 100).toInt().clamp(0, 100),
-                                child: Container(color: const Color(0xFF51CF66)),
+                                child: Container(
+                                  color: const Color(0xFF51CF66),
+                                ),
                               ),
                             ],
                           ),
@@ -132,8 +167,13 @@ class _TypeCard extends StatelessWidget {
   final IconData icon;
 
   const _TypeCard({
-    required this.type, required this.amount, required this.pct,
-    required this.color, required this.icon, required this.description, required this.emoji,
+    required this.type,
+    required this.amount,
+    required this.pct,
+    required this.color,
+    required this.icon,
+    required this.description,
+    required this.emoji,
   });
 
   @override
@@ -157,16 +197,38 @@ class _TypeCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(type, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold)),
-                    Text('${(pct * 100).toStringAsFixed(1)}%',
-                        style: TextStyle(color: color, fontSize: 20, fontWeight: FontWeight.w900)),
+                    Text(
+                      type,
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      '${(pct * 100).toStringAsFixed(1)}%',
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                Text('₹${_fmtFull(amount)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(
+                  '₹${_fmtFull(amount)}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                Text(description, style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                Text(
+                  description,
+                  style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                ),
                 const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
@@ -191,15 +253,11 @@ class _TypeCard extends StatelessWidget {
     return v.toStringAsFixed(2);
   }
 
-  String _fmt(double v) {
-    if (v >= 100000) return '${(v / 100000).toStringAsFixed(1)}L';
-    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}k';
-    return v.toStringAsFixed(0);
-  }
 }
 
 class _SectionHeader extends StatelessWidget {
   final String text;
+
   const _SectionHeader(this.text);
 
   @override
@@ -208,7 +266,15 @@ class _SectionHeader extends StatelessWidget {
       children: [
         Container(width: 3, height: 14, color: const Color(0xFF64FFDA)),
         const SizedBox(width: 10),
-        Text(text, style: const TextStyle(color: Color(0xFF64FFDA), fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+        Text(
+          text,
+          style: const TextStyle(
+            color: Color(0xFF64FFDA),
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
+          ),
+        ),
       ],
     );
   }
@@ -222,14 +288,18 @@ class MonthlyTrendDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.watch<AnalyticsProvider>();
-    final sorted = p.monthlyTotals.entries.toList()..sort((a, b) => a.key.compareTo(b.key));
+    final sorted = p.monthlyTotals.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0F),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Monthly Trend', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Monthly Trend',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -240,23 +310,39 @@ class MonthlyTrendDetailScreen extends StatelessWidget {
             // Summary stats
             Row(
               children: [
-                Expanded(child: _MiniStatBox(
-                  label: 'Best Month',
-                  value: (() {
-                    try { return DateFormat('MMM yyyy').format(DateTime.parse('${p.lowestMonth}-01')); } catch(_) { return p.lowestMonth; }
-                  })(),
-                  sub: '₹${_fmt(p.lowestMonthTotal)}',
-                  color: const Color(0xFF51CF66),
-                )),
+                Expanded(
+                  child: _MiniStatBox(
+                    label: 'Best Month',
+                    value: (() {
+                      try {
+                        return DateFormat(
+                          'MMM yyyy',
+                        ).format(DateTime.parse('${p.lowestMonth}-01'));
+                      } catch (_) {
+                        return p.lowestMonth;
+                      }
+                    })(),
+                    sub: '₹${_fmt(p.lowestMonthTotal)}',
+                    color: const Color(0xFF51CF66),
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _MiniStatBox(
-                  label: 'Heaviest Month',
-                  value: (() {
-                    try { return DateFormat('MMM yyyy').format(DateTime.parse('${p.highestMonth}-01')); } catch(_) { return p.highestMonth; }
-                  })(),
-                  sub: '₹${_fmt(p.highestMonthTotal)}',
-                  color: const Color(0xFFFF6B6B),
-                )),
+                Expanded(
+                  child: _MiniStatBox(
+                    label: 'Heaviest Month',
+                    value: (() {
+                      try {
+                        return DateFormat(
+                          'MMM yyyy',
+                        ).format(DateTime.parse('${p.highestMonth}-01'));
+                      } catch (_) {
+                        return p.highestMonth;
+                      }
+                    })(),
+                    sub: '₹${_fmt(p.highestMonthTotal)}',
+                    color: const Color(0xFFFF6B6B),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -264,8 +350,14 @@ class MonthlyTrendDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
             ...sorted.map((entry) {
               String label = entry.key;
-              try { label = DateFormat('MMMM yyyy').format(DateTime.parse('${entry.key}-01')); } catch(_) {}
-              final pct = p.highestMonthTotal > 0 ? entry.value / p.highestMonthTotal : 0.0;
+              try {
+                label = DateFormat(
+                  'MMMM yyyy',
+                ).format(DateTime.parse('${entry.key}-01'));
+              } catch (_) {}
+              final pct = p.highestMonthTotal > 0
+                  ? entry.value / p.highestMonthTotal
+                  : 0.0;
               final prev = sorted.indexOf(entry) > 0
                   ? sorted[sorted.indexOf(entry) - 1].value
                   : null;
@@ -287,30 +379,52 @@ class MonthlyTrendDetailScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(label, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                        Text(
+                          label,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         Row(
                           children: [
                             if (change != null)
                               Container(
                                 margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: change > 0
-                                      ? const Color(0xFFFF6B6B).withOpacity(0.15)
-                                      : const Color(0xFF51CF66).withOpacity(0.15),
+                                      ? const Color(
+                                          0xFFFF6B6B,
+                                        ).withOpacity(0.15)
+                                      : const Color(
+                                          0xFF51CF66,
+                                        ).withOpacity(0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   '${change > 0 ? '+' : ''}${change.toStringAsFixed(1)}%',
                                   style: TextStyle(
-                                    color: change > 0 ? const Color(0xFFFF6B6B) : const Color(0xFF51CF66),
+                                    color: change > 0
+                                        ? const Color(0xFFFF6B6B)
+                                        : const Color(0xFF51CF66),
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                            Text('₹${_fmt(entry.value)}',
-                                style: const TextStyle(color: Color(0xFF64FFDA), fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(
+                              '₹${_fmt(entry.value)}',
+                              style: const TextStyle(
+                                color: Color(0xFF64FFDA),
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -345,7 +459,13 @@ class MonthlyTrendDetailScreen extends StatelessWidget {
 class _MiniStatBox extends StatelessWidget {
   final String label, value, sub;
   final Color color;
-  const _MiniStatBox({required this.label, required this.value, required this.sub, required this.color});
+
+  const _MiniStatBox({
+    required this.label,
+    required this.value,
+    required this.sub,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -361,8 +481,22 @@ class _MiniStatBox extends StatelessWidget {
         children: [
           Text(label, style: TextStyle(color: Colors.grey[500], fontSize: 11)),
           const SizedBox(height: 6),
-          Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)),
-          Text(sub, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(
+            sub,
+            style: TextStyle(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );
@@ -375,15 +509,23 @@ class CategoryDetailScreen extends StatelessWidget {
   const CategoryDetailScreen({super.key});
 
   static const _palette = [
-    Color(0xFF64FFDA), Color(0xFF7B8CFF), Color(0xFFFFD166),
-    Color(0xFFFF6B6B), Color(0xFF51CF66), Color(0xFFFF9A3C),
-    Color(0xFFE64980), Color(0xFF74C0FC), Color(0xFFA9E34B), Color(0xFFCC5DE8),
+    Color(0xFF64FFDA),
+    Color(0xFF7B8CFF),
+    Color(0xFFFFD166),
+    Color(0xFFFF6B6B),
+    Color(0xFF51CF66),
+    Color(0xFFFF9A3C),
+    Color(0xFFE64980),
+    Color(0xFF74C0FC),
+    Color(0xFFA9E34B),
+    Color(0xFFCC5DE8),
   ];
 
   @override
   Widget build(BuildContext context) {
     final p = context.watch<AnalyticsProvider>();
-    final sorted = p.categoryTotals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final sorted = p.categoryTotals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     final total = p.categoryTotals.values.fold(0.0, (s, v) => s + v);
 
     return Scaffold(
@@ -391,7 +533,10 @@ class CategoryDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('All Categories', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'All Categories',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: ListView.separated(
@@ -422,13 +567,21 @@ class CategoryDetailScreen extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 44, height: 44,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: color.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: Text('#$i', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 13)),
+                    child: Text(
+                      '#$i',
+                      style: TextStyle(
+                        color: color,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -436,7 +589,14 @@ class CategoryDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(entry.key, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text(
+                        entry.key,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -452,16 +612,27 @@ class CategoryDetailScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 10),
-                          Text('${(pct * 100).toStringAsFixed(1)}%',
-                              style: TextStyle(color: Colors.grey[500], fontSize: 11)),
+                          Text(
+                            '${(pct * 100).toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              color: Colors.grey[500],
+                              fontSize: 11,
+                            ),
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 14),
-                Text('₹${_fmt(entry.value)}',
-                    style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w800)),
+                Text(
+                  '₹${_fmt(entry.value)}',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
           );
@@ -501,7 +672,10 @@ class _TopExpensesDetailState extends State<TopExpensesDetailScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('All Transactions', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'All Transactions',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: Column(
@@ -517,15 +691,22 @@ class _TopExpensesDetailState extends State<TopExpensesDetailScreen> {
                   onTap: () => setState(() => _filter = f),
                   child: Container(
                     margin: const EdgeInsets.only(right: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: isActive ? const Color(0xFF64FFDA) : Colors.white.withOpacity(0.06),
+                      color: isActive
+                          ? const Color(0xFF64FFDA)
+                          : Colors.white.withOpacity(0.06),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       f,
                       style: TextStyle(
-                        color: isActive ? const Color(0xFF0A0A0F) : Colors.grey[400],
+                        color: isActive
+                            ? const Color(0xFF0A0A0F)
+                            : Colors.grey[400],
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                       ),
@@ -549,7 +730,11 @@ class _TopExpensesDetailState extends State<TopExpensesDetailScreen> {
                 };
                 final color = typeColors[exp.type] ?? Colors.grey;
                 String dateStr = exp.dateId;
-                try { dateStr = DateFormat('MMM dd, yyyy').format(DateTime.parse(exp.dateId)); } catch (_) {}
+                try {
+                  dateStr = DateFormat(
+                    'MMM dd, yyyy',
+                  ).format(DateTime.parse(exp.dateId));
+                } catch (_) {}
 
                 return Container(
                   padding: const EdgeInsets.all(14),
@@ -561,13 +746,20 @@ class _TopExpensesDetailState extends State<TopExpensesDetailScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: 40, height: 40,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: color.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Center(
-                          child: Text('${i + 1}', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+                          child: Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              color: color,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -575,23 +767,51 @@ class _TopExpensesDetailState extends State<TopExpensesDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(exp.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                            Text(dateStr, style: TextStyle(color: Colors.grey[600], fontSize: 11)),
+                            Text(
+                              exp.title,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              dateStr,
+                              style: TextStyle(
+                                color: Colors.grey[600],
+                                fontSize: 11,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text('₹${exp.amount.toStringAsFixed(0)}',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+                          Text(
+                            '₹${exp.amount.toStringAsFixed(0)}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
                               color: color.withOpacity(0.12),
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            child: Text(exp.type, style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold)),
+                            child: Text(
+                              exp.type,
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -613,14 +833,19 @@ class BankUsageDetailScreen extends StatelessWidget {
   const BankUsageDetailScreen({super.key});
 
   static const _colors = [
-    Color(0xFF64FFDA), Color(0xFF7B8CFF), Color(0xFFFFD166),
-    Color(0xFFFF6B6B), Color(0xFF51CF66), Color(0xFFFF9A3C),
+    Color(0xFF64FFDA),
+    Color(0xFF7B8CFF),
+    Color(0xFFFFD166),
+    Color(0xFFFF6B6B),
+    Color(0xFF51CF66),
+    Color(0xFFFF9A3C),
   ];
 
   @override
   Widget build(BuildContext context) {
     final p = context.watch<AnalyticsProvider>();
-    final sorted = p.bankUsage.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final sorted = p.bankUsage.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     final total = p.bankUsage.values.fold(0.0, (s, v) => s + v);
 
     return Scaffold(
@@ -628,7 +853,10 @@ class BankUsageDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Payment Methods', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Payment Methods',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: ListView.separated(
@@ -639,15 +867,19 @@ class BankUsageDetailScreen extends StatelessWidget {
           if (i == 0) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('${sorted.length} payment methods used',
-                  style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+              child: Text(
+                '${sorted.length} payment methods used',
+                style: TextStyle(color: Colors.grey[500], fontSize: 13),
+              ),
             );
           }
           final entry = sorted[i - 1];
           final color = _colors[(i - 1) % _colors.length];
           final name = p.bankNames[entry.key] ?? entry.key;
           final pct = total > 0 ? entry.value / total : 0.0;
-          final txCount = p.topExpenses.where((e) => e.bankId == entry.key).length;
+          final txCount = p.topExpenses
+              .where((e) => e.bankId == entry.key)
+              .length;
 
           return Container(
             padding: const EdgeInsets.all(18),
@@ -663,10 +895,23 @@ class BankUsageDetailScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
-                      child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
-                    Text('₹${_fmt(entry.value)}',
-                        style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w900)),
+                    Text(
+                      '₹${_fmt(entry.value)}',
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -682,11 +927,15 @@ class BankUsageDetailScreen extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Text('${(pct * 100).toStringAsFixed(1)}% of total spend',
-                        style: TextStyle(color: Colors.grey[500], fontSize: 12)),
+                    Text(
+                      '${(pct * 100).toStringAsFixed(1)}% of total spend',
+                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                    ),
                     const Spacer(),
-                    Text('$txCount transactions',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                    Text(
+                      '$txCount transactions',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
                   ],
                 ),
               ],
@@ -724,7 +973,10 @@ class SavingsDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Savings Analysis', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Savings Analysis',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -739,17 +991,24 @@ class SavingsDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFF51CF66).withOpacity(0.08),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF51CF66).withOpacity(0.2)),
+                border: Border.all(
+                  color: const Color(0xFF51CF66).withOpacity(0.2),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Annual Savings Rate', style: TextStyle(color: Colors.grey[400], fontSize: 13)),
+                  Text(
+                    'Annual Savings Rate',
+                    style: TextStyle(color: Colors.grey[400], fontSize: 13),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     '${(savingsRate * 100).toStringAsFixed(2)}%',
                     style: TextStyle(
-                      color: savingsRate >= 0 ? const Color(0xFF51CF66) : const Color(0xFFFF6B6B),
+                      color: savingsRate >= 0
+                          ? const Color(0xFF51CF66)
+                          : const Color(0xFFFF6B6B),
                       fontSize: 44,
                       fontWeight: FontWeight.w900,
                     ),
@@ -757,12 +1016,24 @@ class SavingsDetailScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      _MiniPill(label: 'Spent', value: '₹${_fmt(p.totalSpent)}', color: const Color(0xFFFF6B6B)),
+                      _MiniPill(
+                        label: 'Spent',
+                        value: '₹${_fmt(p.totalSpent)}',
+                        color: const Color(0xFFFF6B6B),
+                      ),
                       const SizedBox(width: 8),
                       if (p.totalIncome > 0)
-                        _MiniPill(label: 'Income', value: '₹${_fmt(p.totalIncome)}', color: const Color(0xFF51CF66)),
+                        _MiniPill(
+                          label: 'Income',
+                          value: '₹${_fmt(p.totalIncome)}',
+                          color: const Color(0xFF51CF66),
+                        ),
                       const SizedBox(width: 8),
-                      _MiniPill(label: 'Saved', value: '₹${_fmt(p.totalSaving)}', color: const Color(0xFF64FFDA)),
+                      _MiniPill(
+                        label: 'Saved',
+                        value: '₹${_fmt(p.totalSaving)}',
+                        color: const Color(0xFF64FFDA),
+                      ),
                     ],
                   ),
                 ],
@@ -773,7 +1044,11 @@ class SavingsDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
             ...sortedMonths.map((entry) {
               String label = entry.key;
-              try { label = DateFormat('MMMM yyyy').format(DateTime.parse('${entry.key}-01')); } catch(_) {}
+              try {
+                label = DateFormat(
+                  'MMMM yyyy',
+                ).format(DateTime.parse('${entry.key}-01'));
+              } catch (_) {}
               final rate = entry.value.clamp(0.0, 1.0);
               final color = rate > 0.3
                   ? const Color(0xFF51CF66)
@@ -796,9 +1071,22 @@ class SavingsDetailScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
-                          Text('${(rate * 100).toStringAsFixed(1)}%',
-                              style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${(rate * 100).toStringAsFixed(1)}%',
+                            style: TextStyle(
+                              color: color,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -832,7 +1120,12 @@ class SavingsDetailScreen extends StatelessWidget {
 class _MiniPill extends StatelessWidget {
   final String label, value;
   final Color color;
-  const _MiniPill({required this.label, required this.value, required this.color});
+
+  const _MiniPill({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -845,7 +1138,14 @@ class _MiniPill extends StatelessWidget {
       child: Column(
         children: [
           Text(label, style: TextStyle(color: Colors.grey[500], fontSize: 9)),
-          Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 12)),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
         ],
       ),
     );
@@ -864,14 +1164,18 @@ class BehaviourDetailScreen extends StatelessWidget {
         ? 1.0
         : p.weekdaySpend.values.reduce((a, b) => a > b ? a : b);
 
-    final sortedDays = p.weekdaySpend.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final sortedDays = p.weekdaySpend.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0A0F),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Behaviour Insights', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Behaviour Insights',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: SingleChildScrollView(
@@ -882,37 +1186,45 @@ class BehaviourDetailScreen extends StatelessWidget {
             // Streak badges
             Row(
               children: [
-                Expanded(child: _BadgeCard(
-                  emoji: '🔥',
-                  label: 'Current Streak',
-                  value: '${p.currentStreak} days',
-                  color: const Color(0xFFFFD166),
-                )),
+                Expanded(
+                  child: _BadgeCard(
+                    emoji: '🔥',
+                    label: 'Current Streak',
+                    value: '${p.currentStreak} days',
+                    color: const Color(0xFFFFD166),
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _BadgeCard(
-                  emoji: '⚡',
-                  label: 'Longest Streak',
-                  value: '${p.longestStreak} days',
-                  color: const Color(0xFF7B8CFF),
-                )),
+                Expanded(
+                  child: _BadgeCard(
+                    emoji: '⚡',
+                    label: 'Longest Streak',
+                    value: '${p.longestStreak} days',
+                    color: const Color(0xFF7B8CFF),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: _BadgeCard(
-                  emoji: '✅',
-                  label: 'Zero-Spend Days',
-                  value: '${p.zeroSpendDays} days',
-                  color: const Color(0xFF51CF66),
-                )),
+                Expanded(
+                  child: _BadgeCard(
+                    emoji: '✅',
+                    label: 'Zero-Spend Days',
+                    value: '${p.zeroSpendDays} days',
+                    color: const Color(0xFF51CF66),
+                  ),
+                ),
                 const SizedBox(width: 12),
-                Expanded(child: _BadgeCard(
-                  emoji: '📅',
-                  label: 'Active Days',
-                  value: '${p.activeDays} days',
-                  color: const Color(0xFF64FFDA),
-                )),
+                Expanded(
+                  child: _BadgeCard(
+                    emoji: '📅',
+                    label: 'Active Days',
+                    value: '${p.activeDays} days',
+                    color: const Color(0xFF64FFDA),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 24),
@@ -921,7 +1233,9 @@ class BehaviourDetailScreen extends StatelessWidget {
             ...sortedDays.map((entry) {
               final pct = maxWeekday > 0 ? entry.value / maxWeekday : 0.0;
               final isWeekend = entry.key == 'Sat' || entry.key == 'Sun';
-              final color = isWeekend ? const Color(0xFFFF9A3C) : const Color(0xFF64FFDA);
+              final color = isWeekend
+                  ? const Color(0xFFFF9A3C)
+                  : const Color(0xFF64FFDA);
 
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -929,11 +1243,15 @@ class BehaviourDetailScreen extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: 40,
-                      child: Text(entry.key,
-                          style: TextStyle(
-                            color: isWeekend ? const Color(0xFFFF9A3C) : Colors.white,
-                            fontWeight: FontWeight.w600,
-                          )),
+                      child: Text(
+                        entry.key,
+                        style: TextStyle(
+                          color: isWeekend
+                              ? const Color(0xFFFF9A3C)
+                              : Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                     Expanded(
                       child: ClipRRect(
@@ -951,7 +1269,10 @@ class BehaviourDetailScreen extends StatelessWidget {
                       width: 70,
                       child: Text(
                         '₹${_fmt(entry.value)}',
-                        style: TextStyle(color: color, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.bold,
+                        ),
                         textAlign: TextAlign.right,
                       ),
                     ),
@@ -963,22 +1284,29 @@ class BehaviourDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
             _SectionHeader('Spend Pattern Insights'),
             const SizedBox(height: 12),
-            ..._getInsights(p).map((insight) => Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF141420),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.white.withOpacity(0.06)),
+            ..._getInsights(p).map(
+              (insight) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141420),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white.withOpacity(0.06)),
+                ),
+                child: Row(
+                  children: [
+                    Text(insight.$1, style: const TextStyle(fontSize: 20)),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        insight.$2,
+                        style: TextStyle(color: Colors.grey[300], fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  Text(insight.$1, style: const TextStyle(fontSize: 20)),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(insight.$2, style: TextStyle(color: Colors.grey[300], fontSize: 13))),
-                ],
-              ),
-            )),
+            ),
           ],
         ),
       ),
@@ -989,23 +1317,45 @@ class BehaviourDetailScreen extends StatelessWidget {
     final insights = <(String, String)>[];
 
     if (p.currentStreak > 7) {
-      insights.add(('🔥', 'You\'ve been tracking expenses for ${p.currentStreak} days straight! Keep it up.'));
+      insights.add((
+        '🔥',
+        'You\'ve been tracking expenses for ${p.currentStreak} days straight! Keep it up.',
+      ));
     }
     if (p.zeroSpendDays > 30) {
-      insights.add(('🌟', 'You had ${p.zeroSpendDays} zero-spend days this year — great financial discipline!'));
+      insights.add((
+        '🌟',
+        'You had ${p.zeroSpendDays} zero-spend days this year — great financial discipline!',
+      ));
     }
     if (p.weekdaySpend.isNotEmpty) {
-      final sorted = p.weekdaySpend.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      insights.add(('📊', '${sorted.first.key} is your biggest spending day of the week.'));
-      insights.add(('💚', '${sorted.last.key} is your most frugal day — well done!'));
+      final sorted = p.weekdaySpend.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      insights.add((
+        '📊',
+        '${sorted.first.key} is your biggest spending day of the week.',
+      ));
+      insights.add((
+        '💚',
+        '${sorted.last.key} is your most frugal day — well done!',
+      ));
     }
     if (p.totalLuxury > p.totalNeeded) {
-      insights.add(('⚠️', 'Luxury spends exceed essential spends — consider balancing your budget.'));
+      insights.add((
+        '⚠️',
+        'Luxury spends exceed essential spends — consider balancing your budget.',
+      ));
     } else {
-      insights.add(('✅', 'You spend more on essentials than luxuries — financially responsible pattern.'));
+      insights.add((
+        '✅',
+        'You spend more on essentials than luxuries — financially responsible pattern.',
+      ));
     }
     if (p.avgDailySpend > 0) {
-      insights.add(('📈', 'Your average spend on active days is ₹${p.avgDailySpend.toStringAsFixed(0)}.'));
+      insights.add((
+        '📈',
+        'Your average spend on active days is ₹${p.avgDailySpend.toStringAsFixed(0)}.',
+      ));
     }
     return insights;
   }
@@ -1020,7 +1370,13 @@ class BehaviourDetailScreen extends StatelessWidget {
 class _BadgeCard extends StatelessWidget {
   final String emoji, label, value;
   final Color color;
-  const _BadgeCard({required this.emoji, required this.label, required this.value, required this.color});
+
+  const _BadgeCard({
+    required this.emoji,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1037,7 +1393,14 @@ class _BadgeCard extends StatelessWidget {
           Text(emoji, style: const TextStyle(fontSize: 24)),
           const SizedBox(height: 8),
           Text(label, style: TextStyle(color: Colors.grey[500], fontSize: 11)),
-          Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
         ],
       ),
     );
@@ -1061,7 +1424,10 @@ class HeatmapDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A0A0F),
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('Daily Spending', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Daily Spending',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
         elevation: 0,
       ),
       body: ListView.separated(
@@ -1072,14 +1438,22 @@ class HeatmapDetailScreen extends StatelessWidget {
           if (i == 0) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('${p.activeDays} days with spending tracked',
-                  style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+              child: Text(
+                '${p.activeDays} days with spending tracked',
+                style: TextStyle(color: Colors.grey[500], fontSize: 13),
+              ),
             );
           }
           final entry = top20[i - 1];
           String label = entry.key;
-          try { label = DateFormat('EEEE, MMMM dd, yyyy').format(DateTime.parse(entry.key)); } catch (_) {}
-          final pct = top20.first.value > 0 ? entry.value / top20.first.value : 0.0;
+          try {
+            label = DateFormat(
+              'EEEE, MMMM dd, yyyy',
+            ).format(DateTime.parse(entry.key));
+          } catch (_) {}
+          final pct = top20.first.value > 0
+              ? entry.value / top20.first.value
+              : 0.0;
 
           return Container(
             padding: const EdgeInsets.all(14),
@@ -1094,9 +1468,24 @@ class HeatmapDetailScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600))),
-                    Text('₹${entry.value.toStringAsFixed(0)}',
-                        style: const TextStyle(color: Color(0xFF64FFDA), fontWeight: FontWeight.bold, fontSize: 14)),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '₹${entry.value.toStringAsFixed(0)}',
+                      style: const TextStyle(
+                        color: Color(0xFF64FFDA),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),

@@ -1,0 +1,4 @@
+enum NotificationMode {
+  notification,
+  alarm,
+}

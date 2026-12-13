@@ -123,7 +123,7 @@ class DailyHeatmapCard extends StatelessWidget {
   List<Widget> _buildWeekColumns(
       int year, int month, int daysInMonth,
       Map<String, double> dailyTotals, double maxVal, BuildContext context) {
-    final days = <Widget>[];
+    final _ = <Widget>[];
     int firstWeekday = DateTime(year, month, 1).weekday; // 1=Mon
 
     // Build all day cells for this month

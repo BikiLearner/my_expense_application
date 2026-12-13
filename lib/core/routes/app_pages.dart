@@ -36,6 +36,10 @@ import '../../features/history/presentation/widgets/expense_type_breakdown_scree
 import '../../features/history/presentation/widgets/month_list_page.dart';
 import '../../features/history/presentation/widgets/monthly_expense_page.dart';
 import '../../features/history/presentation/widgets/search_expance_screen.dart';
+import '../../features/payment_reminder/data/model/payment_reminder_model.dart';
+import '../../features/payment_reminder/presentation/screen/payment_reminder_dashboard_screen.dart';
+import '../../features/payment_reminder/presentation/screen/payment_reminder_details_screen.dart';
+import '../../features/payment_reminder/presentation/screen/payment_reminder_form_screen.dart';
 import '../../features/setting/screens/setting_page.dart';
 import '../../shared/enums/expense_type.dart';
 import '../../shared/widgets/expense_details_screen.dart';
@@ -291,6 +295,25 @@ class AppPages {
         builder: (context, state) {
           return state.extra as ExpenseDetailsScreen;
         },
+      ),
+
+
+      // Payment Reminders
+      GoRoute(
+        path: AppRoutes.paymentReminders,
+        builder: (_, __) => const PaymentReminderDashboardScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.paymentReminderForm,
+        builder: (_, s) => PaymentReminderFormScreen(
+          existing: s.extra as PaymentReminderModel?,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.paymentReminderDetails,
+        builder: (_, s) => PaymentReminderDetailsScreen(
+          reminderId: s.extra as String,
+        ),
       ),
 
     ],

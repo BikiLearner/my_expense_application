@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -15,9 +13,9 @@ import '../widgets/spending_habits_card.dart';
 import '../widgets/streak_card.dart';
 import '../widgets/top_expenses_card.dart';
 
-
 class ExpenseAnalyticsScreen extends StatelessWidget {
   final String year;
+
   const ExpenseAnalyticsScreen({super.key, required this.year});
 
   @override
@@ -31,6 +29,7 @@ class ExpenseAnalyticsScreen extends StatelessWidget {
 
 class _AnalyticsBody extends StatelessWidget {
   final String year;
+
   const _AnalyticsBody({required this.year});
 
   @override
@@ -70,7 +69,11 @@ class _AnalyticsBody extends StatelessWidget {
             SizedBox(height: 20),
             Text(
               'Crunching your data...',
-              style: TextStyle(color: Color(0xFF64FFDA), fontSize: 14, letterSpacing: 1.2),
+              style: TextStyle(
+                color: Color(0xFF64FFDA),
+                fontSize: 14,
+                letterSpacing: 1.2,
+              ),
             ),
           ],
         ),
@@ -84,7 +87,10 @@ class _AnalyticsBody extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: Text('$year Analytics', style: const TextStyle(color: Colors.white)),
+        title: Text(
+          '$year Analytics',
+          style: const TextStyle(color: Colors.white),
+        ),
       ),
       body: Center(
         child: Column(
@@ -97,12 +103,26 @@ class _AnalyticsBody extends StatelessWidget {
                 shape: BoxShape.circle,
                 color: Colors.white.withOpacity(0.05),
               ),
-              child: const Icon(Icons.bar_chart_rounded, size: 50, color: Color(0xFF64FFDA)),
+              child: const Icon(
+                Icons.bar_chart_rounded,
+                size: 50,
+                color: Color(0xFF64FFDA),
+              ),
             ),
             const SizedBox(height: 24),
-            const Text('No data for this year', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const Text(
+              'No data for this year',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text('Start tracking expenses to see insights', style: TextStyle(color: Colors.grey[600])),
+            Text(
+              'Start tracking expenses to see insights',
+              style: TextStyle(color: Colors.grey[600]),
+            ),
           ],
         ),
       ),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../../core/services/payment_reminder_scheduler.dart';
+import '../../../../core/services/service_loader_getIt.dart';
+
 class AuthProvider extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -116,6 +119,8 @@ class AuthProvider extends ChangeNotifier {
   // 🔹 Logout
   Future<void> logout() async {
     try {
+      await sl<PaymentReminderScheduler>().cancelAllNotifications();
+
       await _auth.signOut();
       emailController.clear();
       passwordController.clear();

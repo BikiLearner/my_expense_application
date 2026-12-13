@@ -3,13 +3,11 @@ import 'package:expence_app/features/creditCardManagement/data/model/credit_card
 import 'package:expence_app/features/creditCardManagement/presentation/widgets/credit_expense_item_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/routes/app_routes.dart';
 import '../../../../core/theme/app_color.dart';
 import '../../../../shared/providers/home_navigation_provider.dart';
-import '../../../history/presentation/screens/history_screen.dart';
 import '../provider/credit_expense_provider.dart';
 import '../widgets/add_credit_expense_form.dart';
 import 'credit_expense_overview_screen.dart';
@@ -36,7 +34,10 @@ class CreditExpenseScreen extends StatelessWidget {
           children: [
             InkWell(
               onTap: () {
-                context.read<HomeNavigationProvider>().switchToScreen(0,animate: true);
+                context.read<HomeNavigationProvider>().switchToScreen(
+                  0,
+                  animate: true,
+                );
               },
               child: Icon(Icons.payment_rounded, color: AppColor.creditAccent),
             ),
@@ -54,9 +55,21 @@ class CreditExpenseScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(
-              Icons.history_edu,
-              color: AppColor.creditAccent,
+              Icons.credit_score_sharp,
+              color: AppColor.textSecondary,
             ),
+            tooltip: 'Navigate to Card Detail',
+            onPressed: () {
+              final card = context
+                  .read<CreditExpenseProvider>()
+                  .selectedCreditCard;
+              if (card != null) {
+                context.push(AppRoutes.creditDetails, extra: card);
+              }
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.history_edu, color: AppColor.creditAccent),
             tooltip: 'Credit History',
             onPressed: () async {
               if (context.mounted) {
@@ -168,7 +181,7 @@ class CreditExpenseScreen extends StatelessWidget {
                     Text(
                       'Add your first expense below',
                       style: TextStyle(
-                        color: AppColor.creditLight.withOpacity(0.6),
+                        color: AppColor.creditLight.withAlpha(60),
                         fontSize: 14,
                       ),
                     ),
@@ -197,7 +210,7 @@ class CreditExpenseScreen extends StatelessWidget {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColor.black.withOpacity(0.3),
+                            color: AppColor.black.withAlpha(77),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -240,7 +253,7 @@ class CreditExpenseScreen extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: AppColor.white.withOpacity(0.1),
+                                color: AppColor.white.withAlpha(26),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -281,5 +294,4 @@ class CreditExpenseScreen extends StatelessWidget {
       },
     );
   }
-
 }

@@ -17,12 +17,16 @@ import 'package:provider/provider.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'core/routes/app_pages.dart';
+import 'core/routes/app_routes.dart';
 import 'core/services/billing_cycle_maintenance_service.dart';
+import 'core/services/notification_service.dart';
 import 'core/services/service_loader_getIt.dart';
 import 'core/services/session_maganger.dart';
 import 'features/auth/presentation/provider/auth_provider.dart';
 import 'features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import 'features/expense/presentation/provider/expence_provider.dart';
+import 'features/payment_reminder/data/datasource/payment_reminder_sync_service.dart';
+import 'features/payment_reminder/presentation/provider/payment_reminder_provider.dart';
 import 'features/setting/provider/setting_provider.dart';
 import 'firebase_options.dart';
 
@@ -38,9 +42,21 @@ void main() async {
   }
 
   ServiceLocator.init();
+  // PaymentReminderSyncService.instance.startPeriodicSync();
+
+  // after ServiceLocator.init(), before runApp:
+  // await NotificationService.init();
+  // NotificationService.onNotificationTap = (payload) {
+  //   if (payload.startsWith('occurrence:')) {
+  //     AppPages.router.push(AppRoutes.paymentReminders);
+  //   }
+  // };
+
 
   // Start billing cycle maintenance asynchronously
   unawaited(BillingCycleMaintenanceService.instance.runIfNeeded());
+
+
 
   runApp(const MyApp());
 }
@@ -58,7 +74,8 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => sl<BankProvider>()),
 
         ChangeNotifierProvider(create: (_) => sl<CreditCardAndBillingProvider>()),
-
+// in MultiProvider (move it into your per-user scope, see issue 13):
+//         ChangeNotifierProvider(create: (_) => sl<PaymentReminderProvider>()..initialize()),
         ChangeNotifierProxyProvider<
             CreditCardAndBillingProvider,
             CreditExpenseProvider>(

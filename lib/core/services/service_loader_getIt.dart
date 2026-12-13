@@ -1,3 +1,4 @@
+import 'package:expence_app/core/services/payment_reminder_scheduler.dart';
 import 'package:expence_app/features/auth/presentation/provider/auth_provider.dart';
 import 'package:expence_app/features/bank/data/datasource/bank_datasource.dart';
 import 'package:expence_app/features/bank/data/repository/bank_repository_impl.dart';
@@ -14,6 +15,7 @@ import 'package:expence_app/features/expense/presentation/provider/expence_provi
 import 'package:expence_app/features/export/presentation/provider/export_provider.dart';
 import 'package:expence_app/features/history/data/datesource/history_date_source.dart';
 import 'package:expence_app/features/history/domain/repository/history_repo.dart';
+
 // Imports from your project
 import 'package:expence_app/features/history/presentation/provider/all_expense_provider.dart';
 import 'package:expence_app/features/history/presentation/provider/history_page_provider.dart';
@@ -30,8 +32,12 @@ import 'package:get_it/get_it.dart';
 import '../../features/creditCardManagement/data/model/credit_card.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_details_provider.dart';
-import '../../features/creditCardManagement/presentation/provider/credit_card_payment_provider.dart';
 import '../../features/history/data/repository/history_repo_impl.dart';
+import '../../features/payment_reminder/data/datasource/payment_reminder_datasource.dart';
+import '../../features/payment_reminder/data/datasource/payment_reminder_sync_service.dart';
+import '../../features/payment_reminder/data/repository/payment_reminder_repository_impl.dart';
+import '../../features/payment_reminder/domain/repository/payment_reminder_repo.dart';
+import '../../features/payment_reminder/presentation/provider/payment_reminder_provider.dart';
 
 // Global ServiceLocator instance
 final sl = GetIt.instance;
@@ -56,6 +62,12 @@ class ServiceLocator {
       () => CreditFirestoreDatasource(),
     );
     sl.registerLazySingleton<HistoryDataSource>(() => HistoryDataSource());
+
+    // Payment Reminder Database
+    sl.registerLazySingleton<PaymentReminderSyncService>(() => PaymentReminderSyncService.instance);
+    sl.registerLazySingleton<PaymentReminderScheduler>(
+          () => PaymentReminderScheduler(datasource: sl()),
+    );
   }
 
   static void _registerRepositories() {
@@ -74,6 +86,9 @@ class ServiceLocator {
     );
     sl.registerLazySingleton<HistoryRepository>(
       () => HistoryRepositoryImpl(datasource: sl()),
+    );
+    sl.registerLazySingleton<PaymentReminderRepository>(
+          () => PaymentReminderRepositoryImpl(datasource: sl(), syncService: sl(), scheduler: sl()),
     );
   }
 
@@ -96,9 +111,7 @@ class ServiceLocator {
     sl.registerFactory(() => CreditCardAndBillingProvider(creditRepo: sl()));
 
     sl.registerFactoryParam<CreditCardDetailsProvider, CreditCardModel, void>(
-          (creditCard, _) => CreditCardDetailsProvider(
-        creditCard: creditCard,
-      ),
+      (creditCard, _) => CreditCardDetailsProvider(creditCard: creditCard),
     );
     sl.registerFactory(
       () => HistoryPageProvider(
@@ -106,6 +119,10 @@ class ServiceLocator {
         expenseRepo: sl(),
         creditRepo: sl(),
       ),
+    );
+
+    sl.registerFactory(
+          () => PaymentReminderProvider(repository: sl()),
     );
   }
 }

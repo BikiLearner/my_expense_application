@@ -32,6 +32,13 @@ class AppRoutes {
   static const creditExpenseOverview = '/credit-expense-overview';
   static const expenseDetail = '/expense-details';
 
+// AppRoutes
+  static const paymentReminders = '/payment-reminders';
+  static const paymentReminderForm = '/payment-reminders/form';
+  static const paymentReminderDetails = '/payment-reminders/details';
+
+
+
 
 
   // Analytics Details

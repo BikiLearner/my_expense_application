@@ -1,9 +1,7 @@
-import 'package:expence_app/features/creditCardManagement/presentation/screens/credit_expense_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../home_screen.dart';
-import '../../../expense/presentation/screens/expence_screen.dart';
 import '../provider/auth_provider.dart';
 import 'login_screen.dart';
 

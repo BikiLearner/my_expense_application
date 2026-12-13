@@ -250,8 +250,9 @@ class CreditExpenseProvider extends ChangeNotifier {
       ) async {
     final key = '${creditCardId}_$billingCycleId';
 
-    // Return cached expenses if available.
-    if (_expensesByBillingCycle.containsKey(key)) {
+    if (_expensesByBillingCycle.containsKey(key) &&
+        creditCardId != selectedCreditCard?.creditCardId &&
+        billingCycleId != _selectedBillingCycleModel?.billingCycleId) {
       return _expensesByBillingCycle[key]!;
     }
 
