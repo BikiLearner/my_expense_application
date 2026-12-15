@@ -29,6 +29,12 @@ abstract class BankRepository {
     String? description,
   });
 
+  Future<void> deleteMonthAmount({
+    required String bankId,
+    required String monthId,
+    required String entryId,
+  });
+
   /// Transfer money between two banks atomically.
   Future<void> transferBetweenBanks({
     required String fromBankId,

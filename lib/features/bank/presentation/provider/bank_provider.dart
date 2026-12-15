@@ -290,6 +290,24 @@ class BankProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> deleteMonthAmount({
+    required String bankId,
+    required String monthId,
+    required String entryId,
+  }) async {
+    try {
+      await _repository.deleteMonthAmount(
+        bankId: bankId,
+        monthId: monthId,
+        entryId: entryId,
+      );
+      await fetchBankMonthEntries(bankId: bankId, monthId: monthId);
+    } catch (e, stackTrace) {
+      debugPrint('❌ Failed to delete month amount: $e');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
+
   Future<void> addMonthAmount({
     required BuildContext context, // 👈 Added context for UI feedback
     required String bankId,

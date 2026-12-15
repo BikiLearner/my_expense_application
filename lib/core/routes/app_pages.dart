@@ -15,6 +15,7 @@ import '../../features/bank/presentation/screens/bank_account_details_screen.dar
 import '../../features/bank/presentation/screens/bank_analysis_screen.dart';
 import '../../features/bank/presentation/screens/bank_form_page.dart';
 import '../../features/bank/presentation/screens/bank_list_page.dart';
+import '../../features/bank/presentation/widgets/bank_month_entires.dart';
 import '../../features/creditCardManagement/data/model/billing_cycle_model.dart';
 import '../../features/creditCardManagement/data/model/credit_card.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
@@ -310,6 +311,15 @@ class AppPages {
           child: const BankUsageDetailScreen(),
         ),
       ),
+
+      GoRoute(
+        path: AppRoutes.bankMonthEntries,
+        builder: (context, state) {
+          final (bankId, monthId) = state.extra! as (String, String);
+          return BankMonthEntriesScreen(bankId: bankId, monthId: monthId);
+        },
+      ),
+
       GoRoute(
         path: AppRoutes.savings,
         builder: (context, state) => ChangeNotifierProvider.value(

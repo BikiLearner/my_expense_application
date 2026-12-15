@@ -144,7 +144,10 @@ class BankDatasource {
   Future<List<BankMonthModel>> fetchBankMonthAmount(String bankId) async {
     final snapshot = await _bankRef(
       bankId: bankId,
-    ).collection(CollectionName.monthAmount).get();
+    )
+        .collection(CollectionName.monthAmount)
+        .orderBy(FieldPath.documentId, descending: true)
+        .get();
 
     return snapshot.docs
         .map((doc) => BankMonthModel.fromFirestore(doc.id, doc.data()))
@@ -249,6 +252,7 @@ class BankDatasource {
         entryRef: entryRef,
         amount: amount,
         description: description ?? 'Not Provided',
+        type: 'deposit',
       );
 
       // 2️⃣ Update / create month summary
@@ -260,6 +264,60 @@ class BankDatasource {
       }, SetOptions(merge: true));
     });
   }
+
+
+  Future<void> deleteMonthAmount({
+    required String bankId,
+    required String monthId,
+    required String entryId,
+  }) async {
+    final bankRef = _bankRef(bankId: bankId);
+
+    final monthRef = _monthAmountdocRef(
+      monthId: monthId,
+      bankRef: bankRef,
+    );
+
+    final entryRef = _entryDocRef(
+      monthRef: monthRef,
+      entryId: entryId,
+    );
+
+    await _firestore.runTransaction((tx) async {
+      // Read existing month and entry
+      final monthSnap = await tx.get(monthRef);
+      final entrySnap = await tx.get(entryRef);
+
+      if (!monthSnap.exists || !entrySnap.exists) {
+        throw Exception('Month or entry not found');
+      }
+
+      final amount = (entrySnap.data()!['amount'] as num).toDouble();
+
+      final monthData = monthSnap.data()!;
+
+      final currentAmount =
+          (monthData['currentAmount'] as num?)?.toDouble() ?? 0.0;
+
+      final totalAdded =
+          (monthData['totalAdded'] as num?)?.toDouble() ?? 0.0;
+
+      final incomeThisMonth =
+          (monthData['incomeThisMonth'] as num?)?.toDouble() ?? 0.0;
+
+      // Reverse addMonthAmount calculations
+      tx.update(monthRef, {
+        'currentAmount': currentAmount - amount,
+        'totalAdded': totalAdded - amount,
+        'incomeThisMonth': incomeThisMonth - amount,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Remove the original entry
+      tx.delete(entryRef);
+    });
+  }
+
 
   Future<void> editBankMonth({
     required String bankId,

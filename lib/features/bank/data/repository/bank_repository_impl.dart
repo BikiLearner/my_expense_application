@@ -26,6 +26,20 @@ class BankRepositoryImpl implements BankRepository {
   }
 
   @override
+  Future<void> deleteMonthAmount({
+    required String bankId,
+    required String monthId,
+    required String entryId,
+  }){
+    return _datasource.deleteMonthAmount(
+      bankId: bankId,
+      monthId: monthId,
+      entryId: entryId,
+    );
+
+  }
+
+  @override
   Future<void> editBankMonth({
     required String bankId,
     required String monthId,
