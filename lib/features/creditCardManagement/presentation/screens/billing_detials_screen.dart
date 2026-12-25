@@ -8,6 +8,8 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/routes/app_routes.dart';
 import '../../../../shared/enums/billing_cycle_status.dart';
+import '../../../../shared/widgets/navigation_card.dart';
+import '../../../analytics/data/model/category_details_breakdown_model.dart';
 import '../../data/model/credit_card_expense_item_model.dart';
 import '../provider/credit_card_and_billing_provider.dart';
 import '../provider/credit_card_details_provider.dart';
@@ -58,8 +60,9 @@ class BillingCycleDetailsScreen extends StatelessWidget {
           : _payFab(context, billingCycle, isCurrentCycle),
       body: Column(
         children: [
+          // 1. Billing summary
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: CreditCardBillingCycleCard(
               billingCycle: billingCycle,
               accent: AppColor.creditAccent,
@@ -67,63 +70,120 @@ class BillingCycleDetailsScreen extends StatelessWidget {
               showButton: false,
             ),
           ),
-          const SizedBox(height: 16),
 
-          Expanded(child: _expenseList(billingCycle)),
+          // 2. Everything below gets remaining height
+          Expanded(
+            child:
+                Selector<
+                  CreditCardDetailsProvider,
+                  ({
+                    List<CreditExpenseItem> expenses,
+                    bool isLoading,
+                    String? error,
+                  })
+                >(
+                  selector: (_, provider) => (
+                    expenses: provider.expenseListForCycle(
+                      billingCycle.billingCycleId,
+                    ),
+                    isLoading: provider.fetchingExpenses,
+                    error: provider.expenseError,
+                  ),
+                  builder: (context, state, _) {
+                    if (state.isLoading && state.expenses.isEmpty) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+
+                    if (state.error != null && state.expenses.isEmpty) {
+                      return Center(child: Text(state.error!));
+                    }
+
+                    if (state.expenses.isEmpty) {
+                      return const Center(child: Text('No expenses found'));
+                    }
+
+                    return Column(
+                      children: [
+                        // 3. Analytics navigation
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: NavigationCard(
+                            title: 'Expense Analytics',
+                            subtitle: 'Explore your spending breakdown',
+                            icon: Icons.analytics_outlined,
+                            accentColor: AppColor.creditAccent,
+                            backgroundColor: AppColor.creditCard,
+                            borderColor: AppColor.creditBorder,
+                            onTap: () {
+                              context.push(
+                                AppRoutes.categoryDetails,
+                                extra: {
+                                  CategoryExpenseSource.creditCard.name: state.expenses,
+                                },
+                              );
+                            },
+                          ),
+                        ),
+
+                        const SizedBox(height: 18),
+
+                        // 4. Transaction heading
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Transactions',
+                                style: TextStyle(
+                                  color: AppColor.creditAccent,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '${state.expenses.length} expenses',
+                                style: const TextStyle(
+                                  color: AppColor.textGrey,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 12),
+
+                        // 5. Scrollable transaction list
+                        Expanded(
+                          child: _expenseList(
+                            state.expenses,
+                            billingCycle.billingCycleId,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _expenseList(BillingCycleModel billingCycle) {
-    return Selector<
-        CreditCardDetailsProvider,
-        ({
-        List<CreditExpenseItem> expenses,
-        bool isLoading,
-        String? error,
-        })
-    >(
-      selector: (_, provider) => (
-      expenses: provider.expenseListForCycle(billingCycle.billingCycleId),
-      isLoading: provider.fetchingExpenses,
-      error: provider.expenseError,
-      ),
-      builder: (context, state, _) {
-        if (state.isLoading && state.expenses.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
-        }
+  Widget _expenseList(List<CreditExpenseItem> expenses, String cycleId) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      itemCount: expenses.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, index) {
+        final expense = expenses[index];
 
-        if (state.error != null && state.expenses.isEmpty) {
-          return Center(child: Text(state.error!));
-        }
-
-        if (state.expenses.isEmpty) {
-          return Center(
-            child: Text(
-              "No expenses found",
-              style: TextStyle(
-                color: AppColor.creditAccent.withOpacity(.5),
-                fontSize: 15,
-              ),
-            ),
-          );
-        }
-
-        return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          itemCount: state.expenses.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (context, index) {
-            final expense = state.expenses[index];
-
-            return CreditExpenseItemTile(
-              expenseItem: expense,
-              toShow: true,
-              creditCardId: creditCard.creditCardId,
-              billingCycleId: billingCycle.billingCycleId,
-            );
-          },
+        return CreditExpenseItemTile(
+          expenseItem: expense,
+          toShow: true,
+          creditCardId: creditCard.creditCardId,
+          billingCycleId: cycleId,
         );
       },
     );
@@ -138,11 +198,7 @@ class BillingCycleDetailsScreen extends StatelessWidget {
       onPressed: () {
         context.push(
           AppRoutes.creditPayment,
-          extra: (
-            creditCard,
-            billingCycle,
-            isCurrentCycle,
-          ),
+          extra: (creditCard, billingCycle, isCurrentCycle),
         );
       },
       backgroundColor: AppColor.creditAccent,

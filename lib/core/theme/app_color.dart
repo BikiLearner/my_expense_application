@@ -164,7 +164,31 @@ class AppColor {
     final hash = seed.codeUnits.fold<int>(0, (a, b) => a + b);
     return creditCardPalettes[hash % creditCardPalettes.length];
   }
+
+  static Color getColorUsingString(String data) {
+    final String text = data.trim().toLowerCase();
+
+    // FNV-1a 32-bit hash
+    int hash = 0x811C9DC5;
+
+    for (final byte in text.codeUnits) {
+      hash ^= byte;
+      hash = (hash * 0x01000193) & 0xFFFFFFFF;
+    }
+
+    // Convert hash to hue
+    final double hue = (hash % 360).toDouble();
+
+    return HSLColor.fromAHSL(
+      1.0,
+      hue,
+      0.65,
+      0.55,
+    ).toColor();
+  }
 }
+
+
 
 /// A cohesive gradient + accent pairing used to render a single
 /// credit card in a distinct, premium style.

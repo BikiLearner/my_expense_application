@@ -3,9 +3,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/analytics/data/model/category_details_breakdown_model.dart';
 import '../../features/analytics/provider/analytics_provider.dart';
 import '../../features/analytics/screens/anaylitcs_scree.dart';
 import '../../features/analytics/widgets/all_detail_screens.dart';
+import '../../features/analytics/widgets/category_details_screen.dart';
 import '../../features/analytics/widgets/kpi_detail_screen.dart';
 import '../../features/auth/presentation/screen/auth_wraper.dart';
 import '../../features/auth/presentation/screen/login_screen.dart';
@@ -18,6 +20,7 @@ import '../../features/bank/presentation/screens/bank_list_page.dart';
 import '../../features/bank/presentation/widgets/bank_month_entires.dart';
 import '../../features/creditCardManagement/data/model/billing_cycle_model.dart';
 import '../../features/creditCardManagement/data/model/credit_card.dart';
+import '../../features/creditCardManagement/data/model/credit_card_expense_item_model.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_details_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_payment_provider.dart';
@@ -28,6 +31,7 @@ import '../../features/creditCardManagement/presentation/screens/credit_card_scr
 import '../../features/creditCardManagement/presentation/screens/credit_expense_overview_screen.dart';
 import '../../features/creditCardManagement/presentation/screens/credit_expense_screen.dart';
 import '../../features/creditCardManagement/presentation/screens/credit_payment_screen.dart';
+import '../../features/expense/data/model/expense_items.dart';
 import '../../features/expense/presentation/screens/expense_particular_day_overView.dart';
 import '../../features/export/presentation/screens/export_data_page.dart';
 import '../../features/history/presentation/provider/history_page_provider.dart';
@@ -342,6 +346,23 @@ class AppPages {
         ),
       ),
 
+      GoRoute(
+        path: AppRoutes.categoryDetails,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+
+          return CategoryDetailScreen(
+            normalExpenses:
+            (extra[CategoryExpenseSource.normal.name] as List<ExpenseItem>?) ??
+                const [],
+
+            creditCardExpenses:
+            (extra[CategoryExpenseSource.creditCard.name]
+            as List<CreditExpenseItem>?) ??
+                const [],
+          );
+        },
+      ),
 
       GoRoute(
         path: AppRoutes.expenseDetail,

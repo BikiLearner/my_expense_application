@@ -53,4 +53,5 @@ class AppRoutes {
   static const behaviour = '/behaviour';
   static const heatmap = '/heatmap';
   static const creditPayment = '/credit-payment';
+  static const categoryDetails = '/category-details';
 }

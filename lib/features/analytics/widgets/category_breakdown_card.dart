@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../provider/analytics_provider.dart';
 import 'all_detail_screens.dart';
+import 'category_details_screen.dart';
 
 class CategoryBreakdownCard extends StatelessWidget {
   const CategoryBreakdownCard({super.key});
