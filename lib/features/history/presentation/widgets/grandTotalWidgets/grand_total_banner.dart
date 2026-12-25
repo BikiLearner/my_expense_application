@@ -9,9 +9,11 @@ import 'package:expence_app/features/history/presentation/widgets/grandTotalWidg
 import 'package:expence_app/shared/enums/expense_type.dart';
 import 'package:expence_app/shared/providers/home_navigation_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../core/routes/app_routes.dart';
 import '../../../../../core/theme/app_color.dart';
 import '../../../../../shared/models/month_stats.dart';
 import '../../../../../shared/models/year_stats.dart';
@@ -183,6 +185,12 @@ class GrandTotalBanner extends StatelessWidget {
                             color: AppColor
                                 .creditAccent, // Or any color you prefer
                           ),
+                          PopupActionItem(
+                            value: 'income',
+                            title: 'Income',
+                            icon: Icons.account_balance_wallet_outlined,
+                            color: Colors.green,
+                          ),
                         ],
                         // 2. Handle what happens when an item is tapped
                         onSelected: (String value) {
@@ -209,6 +217,9 @@ class GrandTotalBanner extends StatelessWidget {
                                 builder: (_) => const CreditCardScreen(),
                               ),
                             );
+                          }
+                          else if (value == 'income') {
+                            context.push(AppRoutes.income);
                           }
                         },
                       ),
@@ -344,14 +355,7 @@ class GrandTotalBanner extends StatelessWidget {
                       value: CompactNumberFormatter.format(total),
                       color: total >= 0 ? Colors.greenAccent : Colors.redAccent,
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => BankMonthlyBreakdownScreen(
-                              year: providerHistory.selectedYear,
-                            ),
-                          ),
-                        );
+                        context.push(AppRoutes.bank);
                       },
                     ),
                   );

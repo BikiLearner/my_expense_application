@@ -33,6 +33,10 @@ import '../../features/creditCardManagement/data/model/credit_card.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_and_billing_provider.dart';
 import '../../features/creditCardManagement/presentation/provider/credit_card_details_provider.dart';
 import '../../features/history/data/repository/history_repo_impl.dart';
+import '../../features/income/data/datasources/income_datasource.dart';
+import '../../features/income/data/repositories/income_repository_impl.dart';
+import '../../features/income/domain/repositories/income_repository.dart';
+import '../../features/income/presentation/providers/income_provider.dart';
 import '../../features/payment_reminder/data/datasource/payment_reminder_datasource.dart';
 import '../../features/payment_reminder/data/datasource/payment_reminder_sync_service.dart';
 import '../../features/payment_reminder/data/repository/payment_reminder_repository_impl.dart';
@@ -68,6 +72,10 @@ class ServiceLocator {
     sl.registerLazySingleton<PaymentReminderScheduler>(
           () => PaymentReminderScheduler(datasource: sl()),
     );
+
+    sl.registerLazySingleton<IncomeDatasource>(
+          () => IncomeDatasource(),
+    );
   }
 
   static void _registerRepositories() {
@@ -89,6 +97,9 @@ class ServiceLocator {
     );
     sl.registerLazySingleton<PaymentReminderRepository>(
           () => PaymentReminderRepositoryImpl(datasource: sl(), syncService: sl(), scheduler: sl()),
+    );
+    sl.registerLazySingleton<IncomeRepository>(
+      () => IncomeRepositoryImpl(datasource: sl()),
     );
   }
 
@@ -123,6 +134,10 @@ class ServiceLocator {
 
     sl.registerFactory(
           () => PaymentReminderProvider(repository: sl()),
+    );
+
+    sl.registerFactory(
+          () => IncomeProvider(repository: sl()),
     );
   }
 }

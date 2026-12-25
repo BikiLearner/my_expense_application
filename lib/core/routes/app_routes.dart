@@ -23,6 +23,7 @@ class AppRoutes {
   static const bankDetails = '/bank-details';
   static const bankAnalysis = '/bank-analysis';
   static const bankMonthEntries = '/bankMonthEntries';
+  static const String income = '/income';
 
   // Credit Card
   static const credit = '/credit';

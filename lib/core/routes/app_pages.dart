@@ -41,6 +41,8 @@ import '../../features/history/presentation/widgets/expense_type_breakdown_scree
 import '../../features/history/presentation/widgets/month_list_page.dart';
 import '../../features/history/presentation/widgets/monthly_expense_page.dart';
 import '../../features/history/presentation/widgets/search_expance_screen.dart';
+import '../../features/income/presentation/providers/income_provider.dart';
+import '../../features/income/presentation/screens/income_screen.dart';
 import '../../features/payment_reminder/data/model/payment_reminder_model.dart';
 import '../../features/payment_reminder/presentation/screen/payment_reminder_dashboard_screen.dart';
 import '../../features/payment_reminder/presentation/screen/payment_reminder_details_screen.dart';
@@ -267,6 +269,17 @@ class AppPages {
       GoRoute(
         path: AppRoutes.creditExpenseOverview,
         builder: (_, __) => const CreditExpensesOverviewPage(),
+      ),
+
+      // Income
+      GoRoute(
+        path: AppRoutes.income,
+        builder: (context, state) {
+          return ChangeNotifierProvider<IncomeProvider>(
+            create: (_) => sl<IncomeProvider>(),
+            child: const IncomeScreen(),
+          );
+        },
       ),
 
       // Analytics Details (provider passed via extra)

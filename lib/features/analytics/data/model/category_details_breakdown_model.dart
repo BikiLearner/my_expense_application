@@ -224,19 +224,4 @@ class CategoryDetailsBreakdownModel {
     );
   }
 
-  // ==================================================
-  // AMOUNT FORMATTER
-  // ==================================================
-
-  static String formatAmount(double value) {
-    if (value >= 100000) {
-      return '${(value / 100000).toStringAsFixed(1)}L';
-    }
-
-    if (value >= 1000) {
-      return '${(value / 1000).toStringAsFixed(1)}k';
-    }
-
-    return value.toStringAsFixed(0);
-  }
 }

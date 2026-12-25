@@ -1,6 +1,7 @@
 import 'package:expence_app/core/constants/date_constant.dart';
 import 'package:expence_app/core/theme/app_color.dart';
 import 'package:expence_app/core/utils/compact_number_formatter.dart';
+import 'package:expence_app/core/widgets/long_press_message.dart';
 import 'package:expence_app/features/expense/data/model/expense_items.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -22,16 +23,11 @@ class CategoryDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final categories =
-        CategoryDetailsBreakdownModel.calculate(
-          registeredCategories: context.read<CategoryProvider>().categories,
-          normalExpenses: normalExpenses,
-          creditCardExpenses: creditCardExpenses,
-        )..sort(
-          (a, b) => b.total.compareTo(
-            a.total,
-          ),
-        );
+    final categories = CategoryDetailsBreakdownModel.calculate(
+      registeredCategories: context.read<CategoryProvider>().categories,
+      normalExpenses: normalExpenses,
+      creditCardExpenses: creditCardExpenses,
+    )..sort((a, b) => b.total.compareTo(a.total));
 
     final total = CategoryDetailsBreakdownModel.getOverallTotal(categories);
 
@@ -146,12 +142,15 @@ class CategoryDetailScreen extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
-                        '₹${CategoryDetailsBreakdownModel.formatAmount(category.total)}',
-                        style: TextStyle(
-                          color: color,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
+                      LongPressMessage(
+                        message: category.total.toStringAsFixed(2),
+                        child: Text(
+                          '₹${CompactNumberFormatter.format(category.total)}',
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                       Text(
@@ -273,12 +272,15 @@ class CategoryDetailScreen extends StatelessWidget {
                     style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    _money(category.total),
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
+                  LongPressMessage(
+                    message: category.total.toStringAsFixed(2),
+                    child: Text(
+                      _money(category.total),
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -460,5 +462,4 @@ const _needed = Color(0xFF35B6A0);
 const _luxury = Color(0xFFFF9F43);
 const _saving = Color(0xFF6C9CFF);
 
-String _money(double amount) =>
-    '₹${CategoryDetailsBreakdownModel.formatAmount(amount)}';
+String _money(double amount) => '₹${CompactNumberFormatter.format(amount)}';

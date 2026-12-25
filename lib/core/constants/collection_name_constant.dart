@@ -7,7 +7,7 @@ class CollectionName {
   static const categories = 'categories';
   static const backups = 'backups';
   static const expenseChunks = 'expense_chunks';
-  static const incomes = 'incomes';
+  static const income = 'income';
   static const bank = 'bank';
   static const monthAmount = 'monthAmount';
   static const entries = 'entries';
