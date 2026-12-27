@@ -53,12 +53,14 @@ class IncomeProvider extends ChangeNotifier {
     required String source,
     required String description,
     required double amount,
+    required DateTime earnedDate,
   }) {
     return _run(context, 'Adding income...', 'add', () async {
       await _repository.addIncome(
         IncomeModel(
           id: '',
           dateAdded: DateTime.now(),
+          earnedDate: earnedDate,
           source: source.trim(),
           description: description.trim(),
           amount: amount,

@@ -32,7 +32,7 @@ class IncomeDatasource {
   Future<List<IncomeModel>> fetchIncomes() async {
     try {
       final snapshot = await _incomeCollectionRef()
-          .orderBy('dateAdded', descending: true)
+          .orderBy('earnedDate', descending: true)
           .get();
 
       return snapshot.docs.map((doc) {
@@ -44,6 +44,9 @@ class IncomeDatasource {
           source: data['source'] ?? '',
           description: data['description'] ?? '',
           amount: (data['amount'] as num).toDouble(),
+          earnedDate: data['earnedDate'] != null
+              ? (data['earnedDate'] as Timestamp).toDate()
+              : (data['dateAdded'] as Timestamp).toDate(),
         );
       }).toList();
     } catch (e, stackTrace) {
@@ -61,6 +64,7 @@ class IncomeDatasource {
     required String source,
     required String description,
     required double amount,
+    required DateTime earnedDate,
   }) async {
     try {
       final incomeRef = _incomeRef();
@@ -69,6 +73,7 @@ class IncomeDatasource {
         'source': source,
         'description': description,
         'amount': amount,
+        'earnedDate': Timestamp.fromDate(earnedDate),
         'dateAdded': Timestamp.now(),
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
@@ -93,12 +98,14 @@ class IncomeDatasource {
     required String source,
     required String description,
     required double amount,
+    required DateTime earnedDate,
   }) async {
     try {
       await _incomeRef(incomeId: incomeId).update({
         'source': source,
         'description': description,
         'amount': amount,
+        'earnedDate': Timestamp.fromDate(earnedDate),
         'updatedAt': FieldValue.serverTimestamp(),
       });
 

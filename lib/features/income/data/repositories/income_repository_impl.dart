@@ -20,7 +20,7 @@ class IncomeRepositoryImpl implements IncomeRepository {
     return _datasource.addIncome(
       source: income.source,
       description: income.description,
-      amount: income.amount,
+      amount: income.amount, earnedDate: income.earnedDate,
     );
   }
 
@@ -30,7 +30,7 @@ class IncomeRepositoryImpl implements IncomeRepository {
       incomeId: income.id,
       source: income.source,
       description: income.description,
-      amount: income.amount,
+      amount: income.amount, earnedDate: income.earnedDate,
     );
   }
 

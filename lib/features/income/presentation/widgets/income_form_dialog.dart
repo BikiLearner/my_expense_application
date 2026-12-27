@@ -34,15 +34,17 @@ class IncomeFormDialog extends StatefulWidget {
 
 class _IncomeFormDialogState extends State<IncomeFormDialog> {
   final _formKey = GlobalKey<FormState>();
-
+  late DateTime _earnedDate = widget.income?.earnedDate ?? DateTime.now();
   late final _source = TextEditingController(text: widget.income?.source);
-  late final _description =
-  TextEditingController(text: widget.income?.description);
+  late final _description = TextEditingController(
+    text: widget.income?.description,
+  );
   late final _amount = TextEditingController(
     text: widget.income?.amount.toStringAsFixed(2),
   );
 
   bool _isSubmitting = false;
+
   bool get _isEditing => widget.income != null;
 
   @override
@@ -51,6 +53,40 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
     _description.dispose();
     _amount.dispose();
     super.dispose();
+  }
+
+  Future<void> _selectEarnedDate() async {
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: _earnedDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      helpText: 'Select earned date',
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColor.primary,
+              surface: AppColor.surfaceDark,
+              onSurface: AppColor.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (selectedDate != null) {
+      setState(() {
+        _earnedDate = selectedDate;
+      });
+    }
+  }
+
+  String get _formattedEarnedDate {
+    return '${_earnedDate.day.toString().padLeft(2, '0')}/'
+        '${_earnedDate.month.toString().padLeft(2, '0')}/'
+        '${_earnedDate.year}';
   }
 
   Future<void> _submit() async {
@@ -63,19 +99,21 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
 
     final success = _isEditing
         ? await widget.provider.updateIncome(
-      context: context,
-      income: widget.income!.copyWith(
-        source: source,
-        description: description,
-        amount: amount,
-      ),
-    )
+            context: context,
+            income: widget.income!.copyWith(
+              source: source,
+              description: description,
+              amount: amount,
+              earnedDate: _earnedDate,
+            ),
+          )
         : await widget.provider.addIncome(
-      context: context,
-      source: source,
-      description: description,
-      amount: amount,
-    );
+            context: context,
+            source: source,
+            description: description,
+            amount: amount,
+            earnedDate: _earnedDate,
+          );
 
     if (!mounted) return;
     // Stay open on failure so the typed data is not lost.
@@ -154,8 +192,9 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
                 ),
                 IconButton(
                   tooltip: 'Close',
-                  onPressed:
-                  _isSubmitting ? null : () => Navigator.pop(context),
+                  onPressed: _isSubmitting
+                      ? null
+                      : () => Navigator.pop(context),
                   icon: const Icon(Icons.close, color: AppColor.textGrey),
                 ),
               ],
@@ -230,8 +269,9 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
                 hint: 'Salary, freelancing',
               ),
               validator: (v) =>
-              (v ?? '').trim().isEmpty ? 'Enter the income source' : null,
+                  (v ?? '').trim().isEmpty ? 'Enter the income source' : null,
             ),
+
             const SizedBox(height: 14),
             TextFormField(
               controller: _description,
@@ -244,14 +284,39 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
                 Icons.description_outlined,
               ),
             ),
+            const SizedBox(height: 14),
+
+            InkWell(
+              onTap: _isSubmitting ? null : _selectEarnedDate,
+              borderRadius: BorderRadius.circular(16),
+              child: InputDecorator(
+                decoration: _decoration(
+                  'Earned date',
+                  Icons.calendar_month_outlined,
+                ).copyWith(
+                  suffixIcon: const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColor.textGrey,
+                  ),
+                ),
+                child: Text(
+                  _formattedEarnedDate,
+                  style: const TextStyle(
+                    color: AppColor.textPrimary,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _isSubmitting ? null : _submit,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColor.primary,
                 foregroundColor: AppColor.black,
-                disabledBackgroundColor:
-                AppColor.primary.withValues(alpha: 0.35),
+                disabledBackgroundColor: AppColor.primary.withValues(
+                  alpha: 0.35,
+                ),
                 minimumSize: const Size.fromHeight(54),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -263,12 +328,12 @@ class _IncomeFormDialogState extends State<IncomeFormDialog> {
               ),
               child: _isSubmitting
                   ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: AppColor.primary,
-                ),
-              )
+                      dimension: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColor.primary,
+                      ),
+                    )
                   : Text(_isEditing ? 'Save changes' : 'Add income'),
             ),
           ],
